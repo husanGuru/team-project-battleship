@@ -21,7 +21,7 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
         <h3 class="modal__title">Ваш никнейм</h3>
         <input type="text" id="input-nickname" class="modal__input modal__input-name" placeholder="nagibator67"/>
         
-        <h3 class="modal__title">Пароль (для аккаунта)</h3>
+        <h3 class="modal__title">Пароль</h3>
         <input type="password" id="input-password" class="modal__input modal__input-name" placeholder="***"/>
 
         <div class="modal__controls">
