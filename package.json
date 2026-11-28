@@ -19,7 +19,7 @@
     "lint:server": "npm run lint -w server",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "lint-staged": {
     "src/**/*.{ts,js}": [
