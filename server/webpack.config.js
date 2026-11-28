@@ -1,5 +1,6 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
+import webpack from 'webpack';
 import TerserPlugin from 'terser-webpack-plugin';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +24,9 @@ export default {
   },
   resolve: {
     extensions: ['.ts', '.js'],
+    alias: {
+      src: path.resolve(__dirname, 'src'),
+    },
   },
   module: {
     rules: [
@@ -37,5 +41,6 @@ export default {
     minimize: true,
     minimizer: [new TerserPlugin()],
   },
+  plugins: [new webpack.IgnorePlugin({ resourceRegExp: /^(bufferutil|utf-8-validate)$/ })],
   mode: 'production',
 };

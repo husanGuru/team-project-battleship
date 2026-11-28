@@ -225,7 +225,7 @@ wss.on("connection", (ws: AuthedWebSocket) => {
           )!;
 
           const isNext = !result.feedback.find(
-            (feedback) => feedback.type === "shot" || feedback.type === "kill"
+            (feedback) => feedback.type === "shot" || feedback.type === "killed"
           );
 
           users.get(hostPlayerId)?.send(
@@ -248,7 +248,7 @@ wss.on("connection", (ws: AuthedWebSocket) => {
             })
           );
 
-          if (result.feedback.find((feedback) => feedback.type === "kill")) {
+          if (result.feedback.find((feedback) => feedback.type === "killed")) {
             const player1Defeated = isPlayerDefeated(
               room.ships[ws.playerId!],
               room.hitMap[ws.playerId!]
@@ -329,7 +329,7 @@ wss.on("connection", (ws: AuthedWebSocket) => {
             });
 
             const isNext = !result.feedback.find(
-              (feedback) => feedback.type === "shot" || feedback.type === "kill"
+              (feedback) => feedback.type === "shot" || feedback.type === "killed"
             );
 
             const room = getRoomById(attackData.gameId);
@@ -356,7 +356,7 @@ wss.on("connection", (ws: AuthedWebSocket) => {
               })
             );
 
-            if (result.feedback.find((feedback) => feedback.type === "kill")) {
+            if (result.feedback.find((feedback) => feedback.type === "killed")) {
               const player1Defeated = isPlayerDefeated(
                 room.ships[ws.playerId!],
                 room.hitMap[ws.playerId!]
