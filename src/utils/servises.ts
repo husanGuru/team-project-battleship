@@ -59,3 +59,9 @@ export const onWS = <T = unknown>(type: string, callback: (payload: T) => void):
   }
   listeners[type].push(callback as WSListener);
 };
+
+export const offWS = <T = unknown>(type: string, callback: (payload: T) => void): void => {
+  if (listeners[type]) {
+    listeners[type] = listeners[type].filter((cb) => cb !== callback);
+  }
+};

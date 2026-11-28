@@ -51,7 +51,6 @@ export function homePage() {
   onWS('create_game', (data: { idGame: number; idPlayer: number }) => {
     console.log('Игра началась! Данные от сервера:', data);
 
-    // Перерисовываем экран на заглушку расстановки кораблей (или вызываем нужный модуль)
     if (container) {
       container.innerHTML = `
         <div class="waiting-screen">

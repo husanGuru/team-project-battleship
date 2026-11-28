@@ -33,11 +33,10 @@ const renderRooms = (container: HTMLElement, rooms: UpdateRoomPayload): void => 
     return;
   }
 
-  // 3. Рендерим список
   container.innerHTML = availableRooms
     .map((room) => {
       const host = room.roomUsers[0];
-      if (!host) return ''; // Защита от undefined (ошибка TS, которую мы обсуждали)
+      if (!host) return '';
 
       return `
       <div class="room-card">
@@ -53,7 +52,6 @@ const renderRooms = (container: HTMLElement, rooms: UpdateRoomPayload): void => 
     })
     .join('');
 
-  // 4. Навешиваем обработчики на кнопки
   const buttons = container.querySelectorAll('.join-room-btn');
   buttons.forEach((btn) => {
     btn.addEventListener('click', (e: Event) => {

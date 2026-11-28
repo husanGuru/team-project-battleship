@@ -1,7 +1,10 @@
 // src/components/modalStartRoom.ts
 import { connectWS, sendWS, onWS } from '../utils/servises';
+import { offWS } from '../utils/servises';
 import { RegPayload, RegResponse } from '../utils/ws';
 import { setPlayerIndex } from './initRoomsList';
+import { showWaitingScreen } from './screens';
+import { homePage } from './homaPage';
 
 export const modalStartRoom = (roomIdToJoin?: number): void => {
   connectWS();
@@ -75,7 +78,14 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
       sendWS('add_user_to_room', { indexRoom: roomIdToJoin });
     } else {
       sendWS('create_room');
-      showWaitingScreen();
+      showWaitingScreen(
+        () => {
+          homePage();
+        },
+        () => {
+          console.log('Пропускаем ожидание и начинаем игру (Dev Mode)');
+        },
+      );
     }
 
     modal.remove();
@@ -85,17 +95,54 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
   onWS('error', (errText: string) => {
     alert(`Ошибка сервера: ${errText}`);
   });
+
+  function cleanup(): void {
+    modal.remove();
+    document.body.classList.remove('no-scroll');
+    offWS('reg', handleReg);
+    offWS('error', handleError);
+  }
+
+  function handleReg(data: RegResponse): void {
+    if (data.error) {
+      alert(`Ошибка: ${data.errorText}`);
+      return;
+    }
+
+    setPlayerIndex(data.index);
+
+    if (roomIdToJoin) {
+      sendWS('add_user_to_room', { indexRoom: roomIdToJoin });
+      cleanup();
+    } else {
+      sendWS('create_room');
+      cleanup();
+
+      showWaitingScreen(
+        () => {
+          homePage();
+        },
+        () => {
+          /* ... */
+        },
+      );
+    }
+  }
+
+  function handleError(errText: string): void {
+    alert(`Ошибка сервера: ${errText}`);
+  }
 };
 
-const showWaitingScreen = (): void => {
-  const container = document.querySelector('#app');
-  if (!container) return;
+// const showWaitingScreen = (): void => {
+//   const container = document.querySelector('#app');
+//   if (!container) return;
 
-  container.innerHTML = `
-    <div class="waiting-screen">
-      <h2>Комната создана!</h2>
-      <p>Ожидание второго игрока...</p>
-      <div class="loader"></div>
-    </div>
-  `;
-};
+//   container.innerHTML = `
+//     <div class="waiting-screen">
+//       <h2>Комната создана!</h2>
+//       <p>Ожидание второго игрока...</p>
+//       <div class="loader"></div>
+//     </div>
+//   `;
+// };
