@@ -1,5 +1,6 @@
 import path from "path";
 import { fileURLToPath } from "url";
+import http from "http";
 import dotenv from "dotenv";
 import { WebSocketServer } from "ws";
 import {
@@ -34,10 +35,17 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, "../.env") });
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
-const wss = new WebSocketServer({
-  port: PORT,
+const httpServer = http.createServer((_req, res) => {
+  res.writeHead(200, { "Content-Type": "text/plain" });
+  res.end("Battleship WS server is running");
+});
+
+const wss = new WebSocketServer({ server: httpServer });
+
+httpServer.listen(PORT, () => {
+  console.log(`WebSocket server listening on port ${PORT}`);
 });
 
 const users = new Map<number, AuthedWebSocket>();
