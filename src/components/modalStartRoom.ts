@@ -5,6 +5,7 @@ import { RegPayload, RegResponse } from '../utils/ws';
 import { setPlayerIndex } from './initRoomsList';
 import { showWaitingScreen } from './screens';
 import { homePage } from './homaPage';
+import { showGameScreen } from './game';
 
 export const modalStartRoom = (roomIdToJoin?: number): void => {
   connectWS();
@@ -123,7 +124,7 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
           homePage();
         },
         () => {
-          /* ... */
+          showGameScreen(999, 1, () => window.location.reload());
         },
       );
     }
