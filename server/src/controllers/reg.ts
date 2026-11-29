@@ -13,16 +13,29 @@ export default function reg(data: RegRequestType, ws: AuthedWebSocket) {
       id: 0,
     };
   }
-  const player = login(data);
-  ws.playerId = player.id;
-  return {
-    type: MessageTypes.REG,
-    data: {
-      name: player.name,
-      index: player.id,
-      error: false,
-      errorText: "",
-    },
-    id: 0,
-  };
+  try {
+    const player = login(data);
+    ws.playerId = player.id;
+    return {
+      type: MessageTypes.REG,
+      data: {
+        name: player.name,
+        index: player.id,
+        error: false,
+        errorText: "",
+      },
+      id: 0,
+    };
+  } catch (err) {
+    return {
+      type: MessageTypes.REG,
+      data: {
+        name: data.name,
+        index: -1,
+        error: true,
+        errorText: err instanceof Error ? err.message : "Login failed",
+      },
+      id: 0,
+    };
+  }
 }

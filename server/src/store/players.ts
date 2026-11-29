@@ -12,17 +12,20 @@ export function getPlayerById(playerId: number) {
 }
 
 export function login({ name, password }: RegRequestType) {
-  let playerIndex = players.findIndex((p) => p.name === name);
+  const existingPlayer = players.find((p) => p.name === name);
 
-  if (playerIndex === -1) {
-    const newLength = players.push(
-      new Player({
-        name,
-        password,
-        id: players.length > 0 ? Math.max(...players.map((p) => p.id)) + 1 : 1,
-      })
-    );
-    playerIndex = newLength - 1;
+  if (existingPlayer) {
+    if (existingPlayer.password !== password) {
+      throw new Error("Wrong password");
+    }
+    return { ...existingPlayer };
   }
-  return { ...players[playerIndex] };
+
+  const newPlayer = new Player({
+    name,
+    password,
+    id: players.length > 0 ? Math.max(...players.map((p) => p.id)) + 1 : 1,
+  });
+  players.push(newPlayer);
+  return { ...newPlayer };
 }
