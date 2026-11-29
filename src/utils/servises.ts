@@ -1,6 +1,6 @@
 import { WSMessage } from './ws';
 
-const WS_URL = 'import.meta.env.VITE_WS_URL'; // wss://team-project-battleship.onrender.com/
+const WS_URL = import.meta.env.VITE_WS_URL; // wss://team-project-battleship.onrender.com/
 
 let socket: WebSocket | null = null;
 
