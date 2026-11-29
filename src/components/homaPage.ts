@@ -1,4 +1,7 @@
 import shipsImg from '../assets/shipsMain.png';
+import { modalStartRoom } from './modalStartRoom';
+import { initRoomsList } from './initRoomsList';
+import { onWS } from '../utils/servises';
 
 export function homePage() {
   const container = document.querySelector('#app');
@@ -10,7 +13,7 @@ export function homePage() {
     <header class="header">
       <img class="header__img" src="${shipsImg}" alt="Ships">
       <h1 class="header__title">Игра "Морской бой"</h1>
-    <header>
+    </header>
 
     <main class="main">
       <div class="main__devs">
@@ -25,10 +28,37 @@ export function homePage() {
         Цель игрока: первым уничтожить все корабли противника.
       </p>
 
-      <div class="main__fight">
-        Начать бой!
+      <div class="main__rooms-list" id="available-rooms">
+        <!-- Сюда модуль initRoomsList будет рендерить список комнат или заглушку -->
       </div>
-    <main>
+
+      <div class="main__fight">
+        Создать комнату
+      </div>
+    </main>
   `;
   }
+
+  // Создать комнату для игры
+  document.querySelector('.main__fight')?.addEventListener('click', () => {
+    modalStartRoom();
+  });
+
+  // Отрисовка комнат
+  initRoomsList();
+
+  // Обработка старта игры (когда второй игрок присоединился)
+  onWS('create_game', (data: { idGame: number; idPlayer: number }) => {
+    console.log('Игра началась! Данные от сервера:', data);
+
+    if (container) {
+      container.innerHTML = `
+        <div class="waiting-screen">
+          <h2>Игра началась!</h2>
+          <p>ID игры: ${data.idGame}</p>
+          <p>Переход к расстановке кораблей...</p>
+        </div>
+      `;
+    }
+  });
 }

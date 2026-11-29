@@ -1,0 +1,47 @@
+export interface WSMessage {
+  type: string;
+  data: string;
+  id: number;
+}
+
+// reg
+export interface RegPayload {
+  name: string;
+  password: string;
+}
+export interface RegResponse {
+  name: string;
+  index: number;
+  error: boolean;
+  errorText: string;
+}
+
+// create_room
+// add_user_to_room
+export interface AddUserToRoomPayload {
+  indexRoom: number;
+}
+
+// create_game
+export interface CreateGamePayload {
+  idGame: number;
+  idPlayer: number;
+}
+
+// update_room
+export interface RoomUser {
+  name: string;
+  index: number;
+}
+export interface RoomInfo {
+  roomId: number;
+  roomUsers: RoomUser[];
+}
+export type UpdateRoomPayload = RoomInfo[];
+
+export interface Ship {
+  position: { x: number; y: number };
+  direction: boolean;
+  length: 1 | 2 | 3 | 4;
+  type: 'small' | 'medium' | 'large' | 'huge';
+}

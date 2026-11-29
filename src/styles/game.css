@@ -1,0 +1,77 @@
+/* --- Обертка для двух полей --- */
+.game-boards-wrapper {
+  display: flex;
+  gap: 40px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+/* --- Контейнер одного поля --- */
+.game-board-container {
+  background: #1a2a6c;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.board-title {
+  color: white;
+  margin: 0 0 10px 0;
+  font-size: 1.1rem;
+  font-weight: normal;
+}
+
+.game-board {
+  display: grid;
+  grid-template-columns: repeat(10, 35px);
+  grid-template-rows: repeat(10, 35px);
+  gap: 2px;
+}
+
+.cell {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.cell:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* --- Состояния клеток (для тестов) --- */
+.cell.ship-placed {
+  background: #7f8c8d;
+  border-color: #2c3e50;
+}
+
+.cell.shot-miss {
+  background: #ecf0f1;
+  border-color: #bdc3c7;
+}
+
+/* --- Кнопки управления --- */
+.game-controls {
+  margin-top: 30px;
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+}
+
+.btn-secondary {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 16px;
+  background: #c0392b;
+  color: white;
+}
+
+.btn-secondary:hover {
+  background: #e74c3c;
+}
