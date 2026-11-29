@@ -6,7 +6,7 @@ import mediumV from '../assets/ships/medium.png';
 import mediumH from '../assets/ships/mediumH.png';
 import smallV from '../assets/ships/small.png';
 import smallH from '../assets/ships/smallH.png';
-import { showVictoryModal } from './victoryModal';
+// import { showVictoryModal } from './victoryModal';
 
 export interface Ship {
   position: { x: number; y: number };
@@ -99,21 +99,21 @@ export const renderBattleScreen = (myShips: Ship[], onLeave: () => void): void =
   // =====================================================================
   // СИМУЛЯЦИЯ ПОБЕДЫ (ЧЕРЕЗ 5 СЕКУНД)
   // =====================================================================
-  const victoryTimer = setTimeout(() => {
-    // Имитация победы
-    showVictoryModal(
-      'Вы', // Имя победителя
-      true, // isWinner (победил ли текущий игрок)
-      '10 : 5', // Счет
-      onLeave, // Что делать при закрытии (выход в меню)
-    );
-  }, 5000);
+  // const victoryTimer = setTimeout(() => {
+  //   // Имитация победы
+  //   showVictoryModal(
+  //     'Вы', // Имя победителя
+  //     true, // isWinner (победил ли текущий игрок)
+  //     '10 : 5', // Счет
+  //     onLeave, // Что делать при закрытии (выход в меню)
+  //   );
+  // }, 5000);
 
-  // Очистка таймера
-  document.getElementById('btn-leave-battle')?.addEventListener('click', () => {
-    clearTimeout(victoryTimer);
-    onLeave();
-  });
+  // // Очистка таймера
+  // document.getElementById('btn-leave-battle')?.addEventListener('click', () => {
+  //   clearTimeout(victoryTimer);
+  //   onLeave();
+  // });
 
   // Функции для тестов
   const enemyBoard = document.getElementById('enemy-battle-board') as HTMLElement;
