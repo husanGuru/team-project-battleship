@@ -1,14 +1,8 @@
-// src/components/modalStartRoom.ts
 import { connectWS, sendWS, onWS } from '../utils/servises';
 import { offWS } from '../utils/servises';
-import {
-  RegResponse,
-  CreateRoomPayload,
-  AddUserToRoomPayload,
-  CreateGamePayload,
-} from '../utils/ws';
+import { RegPayload, RegResponse } from '../utils/ws';
 import { setPlayerIndex } from './initRoomsList';
-import { showWaitingScreen, showGameStartedPlaceholder } from './screens';
+import { showWaitingScreen } from './screens';
 import { homePage } from './homaPage';
 import { showGameScreen } from './game';
 
@@ -20,19 +14,18 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
     modal.className = 'modal__overlay';
 
     const btnText = roomIdToJoin ? 'Войти в игру' : 'Создать комнату';
-    const passwordLabel = roomIdToJoin ? 'Пароль комнаты' : 'Пароль (станет паролём комнаты)';
 
     modal.innerHTML = `
       <div class="modal">
         <h3 class="modal__title">Ваш никнейм</h3>
         <input type="text" id="input-nickname" class="modal__input modal__input-name" placeholder="nagibator67"/>
-
-        <h3 class="modal__title">${passwordLabel}</h3>
+        
+        <h3 class="modal__title">Пароль</h3>
         <input type="password" id="input-password" class="modal__input modal__input-name" placeholder="***"/>
 
         <div class="modal__controls">
-          <div class="modal__create" id="btn-action">${btnText}</div>
           <div class="modal__close">Закрыть</div>
+          <div class="modal__create" id="btn-action">${btnText}</div>
         </div>
       </div>
     `;
@@ -40,12 +33,14 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
     document.body.classList.add('no-scroll');
 
     modal.querySelector('.modal__close')?.addEventListener('click', () => {
-      cleanup();
+      modal.remove();
+      document.body.classList.remove('no-scroll');
     });
 
     modal.addEventListener('click', (e: MouseEvent) => {
       if (e.target instanceof HTMLElement && e.target.classList.contains('modal__overlay')) {
-        cleanup();
+        modal.remove();
+        document.body.classList.remove('no-scroll');
       }
     });
 
@@ -61,32 +56,53 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
         return;
       }
 
-      capturedPassword = password;
-
-      if (roomIdToJoin) {
-        onWS('create_game', handleJoinSuccess);
-        onWS('error', handleError);
-        const payload: AddUserToRoomPayload = { indexRoom: roomIdToJoin, name: nickname, password };
-        sendWS('add_user_to_room', payload);
-      } else {
-        onWS('reg', handleReg);
-        onWS('error', handleError);
-        sendWS('reg', { name: nickname, password });
-      }
+      const regData: RegPayload = {
+        name: nickname,
+        password: password,
+      };
+      sendWS('reg', regData);
     });
 
     return modal;
   };
 
-  let capturedPassword = '';
-
   const modal = createModal();
+
+  onWS('reg', (data: RegResponse) => {
+    if (data.error) {
+      alert(`Ошибка: ${data.errorText}`);
+      return;
+    }
+
+    setPlayerIndex(data.index);
+    console.log('Успешная регистрация, ваш index:', data.index);
+
+    if (roomIdToJoin) {
+      sendWS('add_user_to_room', { indexRoom: roomIdToJoin });
+    } else {
+      sendWS('create_room');
+      showWaitingScreen(
+        () => {
+          homePage();
+        },
+        () => {
+          console.log('Пропускаем ожидание и начинаем игру (Dev Mode)');
+        },
+      );
+    }
+
+    modal.remove();
+    document.body.classList.remove('no-scroll');
+  });
+
+  onWS('error', (errText: string) => {
+    alert(`Ошибка сервера: ${errText}`);
+  });
 
   function cleanup(): void {
     modal.remove();
     document.body.classList.remove('no-scroll');
     offWS('reg', handleReg);
-    offWS('create_game', handleJoinSuccess);
     offWS('error', handleError);
   }
 
@@ -97,28 +113,39 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
     }
 
     setPlayerIndex(data.index);
-    cleanup();
 
-    const payload: CreateRoomPayload = { password: capturedPassword };
-    sendWS('create_room', payload);
+    if (roomIdToJoin) {
+      sendWS('add_user_to_room', { indexRoom: roomIdToJoin });
+      cleanup();
+    } else {
+      sendWS('create_room');
+      cleanup();
 
-    showWaitingScreen(
-      () => {
-        homePage();
-      },
-      () => {
-        showGameScreen(999, 1, () => window.location.reload());
-      },
-    );
-  }
-
-  function handleJoinSuccess(data: CreateGamePayload): void {
-    setPlayerIndex(data.idPlayer);
-    cleanup();
-    showGameStartedPlaceholder(data.idGame);
+      showWaitingScreen(
+        () => {
+          homePage();
+        },
+        () => {
+          showGameScreen(999, 1, () => window.location.reload());
+        },
+      );
+    }
   }
 
   function handleError(errText: string): void {
-    alert(`Ошибка: ${errText}`);
+    alert(`Ошибка сервера: ${errText}`);
   }
 };
+
+// const showWaitingScreen = (): void => {
+//   const container = document.querySelector('#app');
+//   if (!container) return;
+
+//   container.innerHTML = `
+//     <div class="waiting-screen">
+//       <h2>Комната создана!</h2>
+//       <p>Ожидание второго игрока...</p>
+//       <div class="loader"></div>
+//     </div>
+//   `;
+// };
