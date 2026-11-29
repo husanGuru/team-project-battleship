@@ -13,7 +13,10 @@ export const connectWS = (): void => {
 
   socket = new WebSocket(WS_URL);
 
-  socket.onopen = () => console.log('✅ WebSocket подключен');
+  socket.onopen = () => {
+    console.log('✅ WebSocket подключен');
+    sendWS('update_room');
+  };
 
   socket.onmessage = (event: MessageEvent) => {
     const message: WSMessage = JSON.parse(event.data);

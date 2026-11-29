@@ -1,9 +1,11 @@
 import shipsImg from '../assets/shipsMain.png';
 import { modalStartRoom } from './modalStartRoom';
 import { initRoomsList } from './initRoomsList';
-import { onWS } from '../utils/servises';
+import { connectWS, onWS } from '../utils/servises';
 
 export function homePage() {
+  connectWS();
+
   const container = document.querySelector('#app');
 
   container?.classList.add('container');

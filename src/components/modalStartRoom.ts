@@ -34,14 +34,12 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
     document.body.classList.add('no-scroll');
 
     modal.querySelector('.modal__close')?.addEventListener('click', () => {
-      modal.remove();
-      document.body.classList.remove('no-scroll');
+      cleanup();
     });
 
     modal.addEventListener('click', (e: MouseEvent) => {
       if (e.target instanceof HTMLElement && e.target.classList.contains('modal__overlay')) {
-        modal.remove();
-        document.body.classList.remove('no-scroll');
+        cleanup();
       }
     });
 
@@ -66,37 +64,6 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
 
   const modal = createModal();
 
-  onWS('reg', (data: RegResponse) => {
-    if (data.error) {
-      alert(`Ошибка: ${data.errorText}`);
-      return;
-    }
-
-    setPlayerIndex(data.index);
-    console.log('Успешная регистрация, ваш index:', data.index);
-
-    if (roomIdToJoin) {
-      sendWS('add_user_to_room', { indexRoom: roomIdToJoin });
-    } else {
-      sendWS('create_room');
-      showWaitingScreen(
-        () => {
-          homePage();
-        },
-        () => {
-          console.log('Пропускаем ожидание и начинаем игру (Dev Mode)');
-        },
-      );
-    }
-
-    modal.remove();
-    document.body.classList.remove('no-scroll');
-  });
-
-  onWS('error', (errText: string) => {
-    alert(`Ошибка сервера: ${errText}`);
-  });
-
   function cleanup(): void {
     modal.remove();
     document.body.classList.remove('no-scroll');
@@ -111,13 +78,12 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
     }
 
     setPlayerIndex(data.index);
+    cleanup();
 
     if (roomIdToJoin) {
       sendWS('add_user_to_room', { indexRoom: roomIdToJoin });
-      cleanup();
     } else {
       sendWS('create_room');
-      cleanup();
 
       showWaitingScreen(
         () => {
@@ -133,17 +99,7 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
   function handleError(errText: string): void {
     alert(`Ошибка сервера: ${errText}`);
   }
+
+  onWS('reg', handleReg);
+  onWS('error', handleError);
 };
-
-// const showWaitingScreen = (): void => {
-//   const container = document.querySelector('#app');
-//   if (!container) return;
-
-//   container.innerHTML = `
-//     <div class="waiting-screen">
-//       <h2>Комната создана!</h2>
-//       <p>Ожидание второго игрока...</p>
-//       <div class="loader"></div>
-//     </div>
-//   `;
-// };
