@@ -20,7 +20,7 @@ import {
   updateRoomState,
   updateWinners,
 } from "./controllers/game";
-import { getRoomById } from "./store/rooms";
+import { getRoomById, removeWaitingRoomsByPlayer } from "./store/rooms";
 import { innerParse } from "./utils/innerParse";
 import { innerStringify } from "./utils/innerStringify";
 import {
@@ -53,6 +53,20 @@ const users = new Map<number, AuthedWebSocket>();
 wss.on("connection", (ws: AuthedWebSocket) => {
   wss.on("error", (err) => {
     console.log(err);
+  });
+
+  ws.on("close", () => {
+    if (!ws.playerId) return;
+
+    users.delete(ws.playerId);
+    removeWaitingRoomsByPlayer(ws.playerId);
+
+    const availableRooms = updateRoomState();
+    wss.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(innerStringify(availableRooms));
+      }
+    });
   });
 
   ws.on("message", async (data) => {

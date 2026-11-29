@@ -28,6 +28,14 @@ export function addPlayerToRoom({
 export function getFreeRooms() {
   return rooms.filter((room) => room.players.length === 1);
 }
+export function removeWaitingRoomsByPlayer(playerId: number) {
+  for (let i = rooms.length - 1; i >= 0; i--) {
+    const room = rooms[i];
+    if (room.players.length === 1 && room.players[0] === playerId) {
+      rooms.splice(i, 1);
+    }
+  }
+}
 export function addShipsToRoom({
   roomId,
   ships,
