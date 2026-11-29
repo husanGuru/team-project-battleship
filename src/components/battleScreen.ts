@@ -65,7 +65,7 @@ export const renderBattleScreen = (myShips: Ship[], onLeave: () => void): void =
     </div>
   `;
 
-  // 1. Отрисовываем ВАШИ корабли на левом поле
+  // 1. Отрисовываем мои корабли на левом поле
   const myBoard = document.getElementById('my-battle-board') as HTMLElement;
   myShips.forEach((ship) => {
     const shipImg = document.createElement('img');
@@ -92,23 +92,19 @@ export const renderBattleScreen = (myShips: Ship[], onLeave: () => void): void =
   document.getElementById('btn-leave-battle')?.addEventListener('click', onLeave);
 
   // =====================================================================
-  // TODO: МЕСТО ДЛЯ ЛОГИКИ ДРУГОГО РАЗРАБОТЧИКА
+  // TODO: МЕСТО ДЛЯ ЛОГИКИ Игры
   // =====================================================================
-  // Здесь он должен:
-  // 1. Подписаться на события WebSocket (turn, attack и т.д.)
-  // 2. Добавить обработчик клика на enemyBoard
-  // 3. Отправлять sendWS('attack', ...)
 
   const enemyBoard = document.getElementById('enemy-battle-board') as HTMLElement;
   enemyBoard.addEventListener('click', (e) => {
     const cell = (e.target as HTMLElement).closest('.cell') as HTMLElement;
     if (!cell) return;
 
-    // Пример того, как другой разработчик будет получать координаты клика:
+    // Координаты клика:
     const x = Number(cell.dataset.x);
     const y = Number(cell.dataset.y);
 
-    console.log(`Сделан клик по вражескому полю: X=${x}, Y=${y}. (Логика боя пока не подключена)`);
+    console.log(`Сделан клик по вражескому полю: X=${x}, Y=${y}.`);
 
     // Временная визуализация для теста:
     cell.classList.add('miss');
