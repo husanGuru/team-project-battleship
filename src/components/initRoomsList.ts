@@ -1,6 +1,6 @@
 // src/components/roomsList.ts
-import { onWS, sendWS } from '../utils/servises';
-import { UpdateRoomPayload, AddUserToRoomPayload } from '../utils/ws';
+import { onWS } from '../utils/servises';
+import { UpdateRoomPayload } from '../utils/ws';
 import { modalStartRoom } from './modalStartRoom';
 
 let currentPlayerIndex: number | null = null;
@@ -8,6 +8,8 @@ let currentPlayerIndex: number | null = null;
 export const setPlayerIndex = (index: number): void => {
   currentPlayerIndex = index;
 };
+
+export const getPlayerIndex = (): number | null => currentPlayerIndex;
 
 export const initRoomsList = (): void => {
   const roomsContainer = document.getElementById('available-rooms');
@@ -63,19 +65,5 @@ const renderRooms = (container: HTMLElement, rooms: UpdateRoomPayload): void => 
 };
 
 const handleJoinRoom = (roomId: number): void => {
-  if (currentPlayerIndex !== null) {
-    console.log(`Присоединяемся к комнате #${roomId}...`);
-    const payload: AddUserToRoomPayload = { indexRoom: roomId };
-    sendWS('add_user_to_room', payload);
-    showLocalLoader();
-  } else {
-    modalStartRoom(roomId);
-  }
-};
-
-const showLocalLoader = (): void => {
-  const container = document.getElementById('available-rooms');
-  if (container) {
-    container.innerHTML = `<p class="loading-text">Подключение к игре...</p>`;
-  }
+  modalStartRoom(roomId);
 };

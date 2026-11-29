@@ -29,3 +29,18 @@ export function login({ name, password }: RegRequestType) {
   players.push(newPlayer);
   return { ...newPlayer };
 }
+
+export function getOrCreatePlayerByName(name: string) {
+  const existingPlayer = players.find((p) => p.name === name);
+  if (existingPlayer) {
+    return { ...existingPlayer };
+  }
+
+  const newPlayer = new Player({
+    name,
+    password: "",
+    id: players.length > 0 ? Math.max(...players.map((p) => p.id)) + 1 : 1,
+  });
+  players.push(newPlayer);
+  return { ...newPlayer };
+}

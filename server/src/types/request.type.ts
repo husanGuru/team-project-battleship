@@ -5,6 +5,7 @@ export type ClientResponse = {
   type: MessageTypes;
   data:
     | RegRequestType
+    | CreateRoomRequestType
     | AddToRoomRequestType
     | AddShipsRequestType
     | AttackRequestType;
@@ -15,8 +16,13 @@ export type RegRequestType = {
   name: string;
   password: string;
 };
+export type CreateRoomRequestType = {
+  password: string;
+};
 export type AddToRoomRequestType = {
   indexRoom: number;
+  name: string;
+  password: string;
 };
 export type AddShipsRequestType = {
   gameId: number;

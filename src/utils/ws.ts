@@ -17,9 +17,15 @@ export interface RegResponse {
 }
 
 // create_room
+export interface CreateRoomPayload {
+  password: string;
+}
+
 // add_user_to_room
 export interface AddUserToRoomPayload {
   indexRoom: number;
+  name: string;
+  password: string;
 }
 
 // create_game

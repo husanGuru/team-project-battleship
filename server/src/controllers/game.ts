@@ -1,4 +1,4 @@
-import { getPlayerById } from "src/store/players";
+import { getOrCreatePlayerByName, getPlayerById } from "src/store/players";
 import {
   addPlayerToRoom,
   addRoom,
@@ -23,27 +23,34 @@ export function updateWinners() {
     id: 0,
   };
 }
-export function createRoom(playerId: number) {
-  addRoom(playerId);
+export function createRoom(playerId: number, password: string) {
+  addRoom(playerId, password);
 }
 
-export function addToRoom({
+export function joinRoom({
   indexRoom,
-  playerId,
+  name,
+  password,
 }: {
   indexRoom: number;
-  playerId: number;
+  name: string;
+  password: string;
 }) {
-  const { idGame, idPlayer } = addPlayerToRoom({ indexRoom, playerId });
+  const room = getRoomById(indexRoom);
+  if (!room) {
+    return { error: true as const, errorText: "Room not found" };
+  }
+  if (room.password !== password) {
+    return { error: true as const, errorText: "Wrong room password" };
+  }
 
-  return {
-    type: MessageTypes.CREATE_GAME,
-    data: {
-      idGame,
-      idPlayer,
-    },
-    id: 0,
-  };
+  const player = getOrCreatePlayerByName(name);
+  const { idGame, idPlayer } = addPlayerToRoom({
+    indexRoom,
+    playerId: player.id,
+  });
+
+  return { error: false as const, idGame, idPlayer };
 }
 export function updateRoomState() {
   const freeRooms = getFreeRooms();

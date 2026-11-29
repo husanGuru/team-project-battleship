@@ -5,10 +5,11 @@ export function getRoomById(id: number): Room {
   const room = rooms.find((room) => room.id === id)!;
   return room;
 }
-export function addRoom(playerId: number) {
+export function addRoom(playerId: number, password: string) {
   rooms.push(
     new Room({
       playerId,
+      password,
       id: rooms.length > 0 ? Math.max(...rooms.map((room) => room.id)) + 1 : 1,
     })
   );

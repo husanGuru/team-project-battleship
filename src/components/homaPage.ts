@@ -2,6 +2,7 @@ import shipsImg from '../assets/shipsMain.png';
 import { modalStartRoom } from './modalStartRoom';
 import { initRoomsList } from './initRoomsList';
 import { connectWS, onWS } from '../utils/servises';
+import { showGameStartedPlaceholder } from './screens';
 
 export function homePage() {
   connectWS();
@@ -52,15 +53,6 @@ export function homePage() {
   // Обработка старта игры (когда второй игрок присоединился)
   onWS('create_game', (data: { idGame: number; idPlayer: number }) => {
     console.log('Игра началась! Данные от сервера:', data);
-
-    if (container) {
-      container.innerHTML = `
-        <div class="waiting-screen">
-          <h2>Игра началась!</h2>
-          <p>ID игры: ${data.idGame}</p>
-          <p>Переход к расстановке кораблей...</p>
-        </div>
-      `;
-    }
+    showGameStartedPlaceholder(data.idGame);
   });
 }

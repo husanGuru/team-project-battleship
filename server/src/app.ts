@@ -8,15 +8,16 @@ import {
   AddToRoomRequestType,
   AttackRequestType,
   ClientResponse,
+  CreateRoomRequestType,
   RegRequestType,
 } from "./types/request.type";
 import { AuthedWebSocket, MessageTypes } from "./types/index.type";
 import reg from "./controllers/reg";
 import {
   addShips,
-  addToRoom,
   attack,
   createRoom,
+  joinRoom,
   updateRoomState,
   updateWinners,
 } from "./controllers/game";
@@ -97,7 +98,8 @@ wss.on("connection", (ws: AuthedWebSocket) => {
         }
         case MessageTypes.CREATE_ROOM: {
           if (ws.playerId) {
-            createRoom(ws.playerId);
+            const { password } = dataParsed.data as CreateRoomRequestType;
+            createRoom(ws.playerId, password);
             const availableRooms = updateRoomState();
 
             wss.clients.forEach((client) => {
@@ -116,7 +118,7 @@ wss.on("connection", (ws: AuthedWebSocket) => {
         }
         case MessageTypes.CREATE_GAME: {
           if (ws.playerId) {
-            createRoom(ws.playerId);
+            createRoom(ws.playerId, "");
             const result = updateRoomState();
 
             ws.send(innerStringify(result));
@@ -124,33 +126,47 @@ wss.on("connection", (ws: AuthedWebSocket) => {
           break;
         }
         case MessageTypes.ADD_USER_TO_ROOM: {
-          if (ws.playerId) {
-            const result = addToRoom({
-              indexRoom: (dataParsed.data as AddToRoomRequestType).indexRoom,
-              playerId: ws.playerId,
-            });
-            const availableRooms = updateRoomState();
+          const joinData = dataParsed.data as AddToRoomRequestType;
+          const result = joinRoom(joinData);
 
-            wss.clients.forEach((client) => {
-              if (client.readyState === WebSocket.OPEN) {
-                client.send(innerStringify(availableRooms));
-              }
-            });
-
-            ws.send(innerStringify(result));
-            const hostPlayerId = getRoomById(result.data.idGame).players.find(
-              (player) => player !== result.data.idPlayer
-            )!;
-            users.get(hostPlayerId)?.send(
+          if (result.error) {
+            ws.send(
               innerStringify({
-                ...result,
-                data: {
-                  idGame: result.data.idGame,
-                  idPlayer: hostPlayerId,
-                },
+                type: MessageTypes.ERROR,
+                data: result.errorText,
+                id: 0,
               })
             );
+            break;
           }
+
+          ws.playerId = result.idPlayer;
+          users.set(result.idPlayer, ws);
+
+          const availableRooms = updateRoomState();
+          wss.clients.forEach((client) => {
+            if (client.readyState === WebSocket.OPEN) {
+              client.send(innerStringify(availableRooms));
+            }
+          });
+
+          ws.send(
+            innerStringify({
+              type: MessageTypes.CREATE_GAME,
+              data: { idGame: result.idGame, idPlayer: result.idPlayer },
+              id: 0,
+            })
+          );
+          const hostPlayerId = getRoomById(result.idGame).players.find(
+            (player) => player !== result.idPlayer
+          )!;
+          users.get(hostPlayerId)?.send(
+            innerStringify({
+              type: MessageTypes.CREATE_GAME,
+              data: { idGame: result.idGame, idPlayer: hostPlayerId },
+              id: 0,
+            })
+          );
           break;
         }
         case MessageTypes.UPDATE_ROOM: {

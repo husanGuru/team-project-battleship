@@ -9,14 +9,24 @@ export interface Ship {
 export default class Room {
   players: Player["id"][] = [];
   id: number;
+  password: string;
   ships: Record<number, Ship[]> & { [id: number]: Ship[] } & {
     length?: never;
   } = {};
   hitMap: Record<number, Map<Ship, Set<string>>> = {};
 
-  constructor({ playerId, id }: { id: number; playerId: number }) {
+  constructor({
+    playerId,
+    id,
+    password,
+  }: {
+    id: number;
+    playerId: number;
+    password: string;
+  }) {
     this.players.push(playerId);
     this.id = id;
+    this.password = password;
   }
   addUser(playerId: number) {
     this.players.push(playerId);

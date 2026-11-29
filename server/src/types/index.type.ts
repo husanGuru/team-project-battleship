@@ -13,6 +13,7 @@ export enum MessageTypes {
   FINISH = "finish",
   UPDATE_ROOM = "update_room",
   UPDATE_WINNERS = "update_winners",
+  ERROR = "error",
 }
 
 export type AuthedWebSocket = WebSocket & {
