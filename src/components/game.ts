@@ -7,35 +7,37 @@ import mediumV from '../assets/ships/medium.png';
 import mediumH from '../assets/ships/mediumH.png';
 import smallV from '../assets/ships/small.png';
 import smallH from '../assets/ships/smallH.png';
-import bgMusicSrc from '../assets/sounds/music.mp3';
 
 import { sendWS, onWS, offWS } from '../utils/servises';
-import { renderBattleScreen, Ship } from './battleScreen';
+import { startMusic, stopMusic } from '../utils/sound';
+import { Ship } from '../utils/ws';
+import { renderBattleScreen } from './battleScreen';
+import {
+  FLEET,
+  PlacedShip,
+  TOTAL_SHIPS,
+  canPlaceShip,
+  findShipAt,
+  generateRandomFleet,
+  getShipCells,
+  sizeToType,
+  toServerShips,
+} from '../models/placement';
 
 export const showGameScreen = (gameId: number, playerId: number, onLeave: () => void): void => {
   const container = document.querySelector('#app');
   if (!container) return;
 
-  // --- МУЗЫКА ---
-  const bgMusic = new Audio(bgMusicSrc);
-  bgMusic.loop = true;
-  bgMusic.volume = 0.3;
-  bgMusic.play().catch(() => {});
+  startMusic();
 
   // --- СОСТОЯНИЕ ---
   let myShips: Ship[] = [];
-  const placedShipsData: { x: number; y: number; size: number; isHorizontal: boolean }[] = [];
+  const placedShipsData: PlacedShip[] = [];
 
   let selectedShipSize = 0;
   let isHorizontal = true;
 
-  // Ships in docs
-  const remainingFleet = [
-    { size: 4, type: 'huge', count: 1 },
-    { size: 3, type: 'large', count: 2 },
-    { size: 2, type: 'medium', count: 3 },
-    { size: 1, type: 'small', count: 4 },
-  ];
+  const remainingFleet = FLEET.map((item) => ({ ...item }));
 
   const getImage = (type: string, orientation: 'H' | 'V'): string => {
     if (type === 'huge') return orientation === 'H' ? hugeH : hugeV;
@@ -44,40 +46,38 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     return orientation === 'H' ? smallH : smallV;
   };
 
-  const TOTAL_SHIPS = remainingFleet.reduce((sum, item) => sum + item.count, 0);
-
-  const sizeToType = (size: number): Ship['type'] => {
-    if (size === 4) return 'huge';
-    if (size === 3) return 'large';
-    if (size === 2) return 'medium';
-    return 'small';
-  };
-
-  const getShipCells = (x: number, y: number, size: number, horizontal: boolean) =>
-    Array.from({ length: size }, (_, i) => ({
-      x: horizontal ? x + i : x,
-      y: horizontal ? y : y + i,
-    }));
-
-  const fitsOnBoard = (x: number, y: number, size: number, horizontal: boolean): boolean =>
-    horizontal ? x + size <= 10 : y + size <= 10;
-
-  // Без пересечений и касаний
-  const hasConflict = (x: number, y: number, size: number, horizontal: boolean): boolean => {
-    const newCells = getShipCells(x, y, size, horizontal);
-    return placedShipsData.some((ship) =>
-      getShipCells(ship.x, ship.y, ship.size, ship.isHorizontal).some((placed) =>
-        newCells.some(
-          (cell) => Math.abs(cell.x - placed.x) <= 1 && Math.abs(cell.y - placed.y) <= 1,
-        ),
-      ),
-    );
-  };
+  let hoveredCell: { x: number; y: number } | null = null;
 
   const clearPreview = () => {
     document
-      .querySelectorAll('.cell.preview-valid')
-      .forEach((c) => c.classList.remove('preview-valid'));
+      .querySelectorAll('.cell.preview-valid, .cell.preview-invalid')
+      .forEach((c) => c.classList.remove('preview-valid', 'preview-invalid'));
+    document
+      .querySelectorAll('#player-board img.ship-hover')
+      .forEach((img) => img.classList.remove('ship-hover'));
+  };
+
+  // зелёный - можно поставить, красный - нельзя
+  const showPreview = () => {
+    clearPreview();
+    if (!hoveredCell) return;
+    const { x, y } = hoveredCell;
+
+    // наведение на стоящий корабль - подсвечиваем, что его можно взять
+    const shipIndex = findShipAt(placedShipsData, x, y);
+    if (shipIndex !== -1) {
+      document.querySelectorAll('#player-board img')[shipIndex]?.classList.add('ship-hover');
+      return;
+    }
+    if (selectedShipSize === 0) return;
+
+    const ship = { x, y, size: selectedShipSize, isHorizontal };
+    const previewClass = canPlaceShip(placedShipsData, ship) ? 'preview-valid' : 'preview-invalid';
+    getShipCells(x, y, selectedShipSize, isHorizontal).forEach((c) => {
+      document
+        .querySelector(`#player-board .cell[data-x="${c.x}"][data-y="${c.y}"]`)
+        ?.classList.add(previewClass);
+    });
   };
 
   // Поворот
@@ -85,7 +85,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     if (e.code === 'KeyR' && selectedShipSize > 0) {
       isHorizontal = !isHorizontal;
       renderDock();
-      clearPreview();
+      showPreview();
     }
   };
 
@@ -124,6 +124,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
         <div class="game-header">
           <h2>Расстановка кораблей</h2>
           <p>Выберите корабль и нажмите <b>R</b>, чтобы повернуть</p>
+          <p>Кликните по кораблю на поле, чтобы переставить его</p>
         </div>
         <div class="game-layout">
           <div class="dock" id="ship-dock"></div>
@@ -132,6 +133,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
           </div>
         </div>
         <div class="game-controls">
+          <button id="btn-random" class="btn-primary">Случайная расстановка</button>
           <button id="btn-ready" class="btn-primary" style="opacity: 0.5; pointer-events: none;">Готов к бою</button>
           <button id="btn-leave" class="btn-secondary">Выйти в меню</button>
         </div>
@@ -142,7 +144,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     renderDock();
 
     document.getElementById('btn-leave')?.addEventListener('click', () => {
-      bgMusic.pause();
+      sendWS('surrender', { gameId });
       cleanup();
     });
 
@@ -153,6 +155,44 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     const board = document.getElementById('player-board') as HTMLElement;
     const dock = document.getElementById('ship-dock') as HTMLElement;
     const btnReady = document.getElementById('btn-ready') as HTMLButtonElement;
+    const btnRandom = document.getElementById('btn-random') as HTMLButtonElement;
+
+    const drawShip = (ship: PlacedShip) => {
+      const shipImg = document.createElement('img');
+      shipImg.src = getImage(sizeToType(ship.size), ship.isHorizontal ? 'H' : 'V');
+      shipImg.style.position = 'absolute';
+      shipImg.style.left = `${ship.x * 37}px`;
+      shipImg.style.top = `${ship.y * 37}px`;
+      shipImg.style.pointerEvents = 'none';
+
+      const longSide = `${ship.size * 35 + (ship.size - 1) * 2}px`;
+      shipImg.style.width = ship.isHorizontal ? longSide : '35px';
+      shipImg.style.height = ship.isHorizontal ? '35px' : longSide;
+      board.appendChild(shipImg);
+    };
+
+    const pickUpShip = (index: number) => {
+      const [ship] = placedShipsData.splice(index, 1);
+      if (!ship) return;
+
+      board.querySelectorAll('img').forEach((img) => img.remove());
+      placedShipsData.forEach(drawShip);
+
+      const fleetItem = remainingFleet.find((item) => item.size === ship.size);
+      if (fleetItem) fleetItem.count += 1;
+
+      selectedShipSize = ship.size;
+      isHorizontal = ship.isHorizontal;
+      renderDock();
+      showPreview();
+      updateReadyButton();
+    };
+
+    const updateReadyButton = () => {
+      const isReady = placedShipsData.length === TOTAL_SHIPS;
+      btnReady.style.opacity = isReady ? '1' : '0.5';
+      btnReady.style.pointerEvents = isReady ? 'auto' : 'none';
+    };
 
     // Выбор корабля
     dock.addEventListener('click', (e) => {
@@ -170,34 +210,42 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     // Призрак при наведении
     board.addEventListener('mouseover', (e) => {
       const cell = (e.target as HTMLElement).closest('.cell') as HTMLElement;
-      if (!cell || selectedShipSize === 0) return;
-      const x = Number(cell.dataset.x);
-      const y = Number(cell.dataset.y);
-      clearPreview();
-
-      if (!fitsOnBoard(x, y, selectedShipSize, isHorizontal)) return;
-      if (hasConflict(x, y, selectedShipSize, isHorizontal)) return;
-
-      getShipCells(x, y, selectedShipSize, isHorizontal).forEach((c) => {
-        document
-          .querySelector(`.cell[data-x="${c.x}"][data-y="${c.y}"]`)
-          ?.classList.add('preview-valid');
-      });
+      if (!cell) return;
+      hoveredCell = { x: Number(cell.dataset.x), y: Number(cell.dataset.y) };
+      showPreview();
     });
 
-    board.addEventListener('mouseleave', clearPreview);
+    board.addEventListener('mouseleave', () => {
+      hoveredCell = null;
+      clearPreview();
+    });
 
     // Установка корабля
     board.addEventListener('click', (e) => {
       const cell = (e.target as HTMLElement).closest('.cell') as HTMLElement;
-      if (!cell || selectedShipSize === 0) return;
+      if (!cell) return;
       const x = Number(cell.dataset.x);
       const y = Number(cell.dataset.y);
 
-      if (!fitsOnBoard(x, y, selectedShipSize, isHorizontal)) return;
+      // клик по стоящему кораблю - берём его обратно в руку
+      const shipIndex = findShipAt(placedShipsData, x, y);
+      if (shipIndex !== -1) {
+        pickUpShip(shipIndex);
+        return;
+      }
 
-      if (hasConflict(x, y, selectedShipSize, isHorizontal)) {
-        alert('Корабли не могут пересекаться или касаться друг друга!');
+      if (selectedShipSize === 0) return;
+
+      if (!canPlaceShip(placedShipsData, { x, y, size: selectedShipSize, isHorizontal })) {
+        board.animate(
+          [
+            { transform: 'translateX(0)' },
+            { transform: 'translateX(-6px)' },
+            { transform: 'translateX(6px)' },
+            { transform: 'translateX(0)' },
+          ],
+          { duration: 250 },
+        );
         return;
       }
 
@@ -209,24 +257,9 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
 
       fleetItem.count -= 1;
 
-      placedShipsData.push({ x, y, size: selectedShipSize, isHorizontal });
-
-      // Отрисовка корабля
-      const shipImg = document.createElement('img');
-      shipImg.src = getImage(sizeToType(selectedShipSize), isHorizontal ? 'H' : 'V');
-      shipImg.style.position = 'absolute';
-      shipImg.style.left = `${x * 37}px`;
-      shipImg.style.top = `${y * 37}px`;
-      shipImg.style.pointerEvents = 'none';
-
-      if (isHorizontal) {
-        shipImg.style.width = `${selectedShipSize * 35 + (selectedShipSize - 1) * 2}px`;
-        shipImg.style.height = `35px`;
-      } else {
-        shipImg.style.width = `35px`;
-        shipImg.style.height = `${selectedShipSize * 35 + (selectedShipSize - 1) * 2}px`;
-      }
-      board.appendChild(shipImg);
+      const ship = { x, y, size: selectedShipSize, isHorizontal };
+      placedShipsData.push(ship);
+      drawShip(ship);
 
       // Если корабли этого типа закончились — снимаем выделение
       if (fleetItem.count === 0) {
@@ -235,25 +268,30 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
 
       // Обновляем док (цифры уменьшатся, если 0 - станет серым)
       renderDock();
-      clearPreview();
+      showPreview();
 
-      // Активация кнопки
-      if (placedShipsData.length === TOTAL_SHIPS) {
-        btnReady.style.opacity = '1';
-        btnReady.style.pointerEvents = 'auto';
-      }
+      updateReadyButton();
+    });
+
+    // Случайная расстановка (заменяет уже поставленные корабли)
+    btnRandom.addEventListener('click', () => {
+      board.querySelectorAll('img').forEach((img) => img.remove());
+      placedShipsData.length = 0;
+      placedShipsData.push(...generateRandomFleet());
+      placedShipsData.forEach(drawShip);
+
+      remainingFleet.forEach((item) => (item.count = 0));
+      selectedShipSize = 0;
+      renderDock();
+      clearPreview();
+      updateReadyButton();
     });
 
     // КНОПКА ГОТОВ
     btnReady.addEventListener('click', () => {
       if (placedShipsData.length !== TOTAL_SHIPS) return;
 
-      myShips = placedShipsData.map((ship) => ({
-        position: { x: ship.x, y: ship.y },
-        direction: ship.isHorizontal,
-        length: ship.size,
-        type: sizeToType(ship.size),
-      }));
+      myShips = toServerShips(placedShipsData);
 
       window.removeEventListener('keydown', handleRotate);
       sendWS('add_ships', {
@@ -282,23 +320,31 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
       </div>
     `;
 
-    document.getElementById('btn-dev-battle')?.addEventListener('click', () => {
-      renderBattleScreen(myShips, cleanup);
-    });
+    document.getElementById('btn-dev-battle')?.addEventListener('click', handleStartGame);
   };
 
   // --- СЛУШАТЕЛЬ СТАРТА ---
   const handleStartGame = () => {
-    renderBattleScreen(myShips, cleanup);
+    offWS('start_game', handleStartGame);
+    offWS('finish', handleEnemyLeft);
+    renderBattleScreen({ gameId, playerId, myShips, onLeave: cleanup });
+  };
+
+  // соперник вышел, пока мы расставляли корабли
+  const handleEnemyLeft = () => {
+    alert('Соперник покинул игру');
+    cleanup();
   };
 
   onWS('start_game', handleStartGame);
+  onWS('finish', handleEnemyLeft);
 
   // --- ОЧИСТКА ---
   function cleanup() {
     window.removeEventListener('keydown', handleRotate);
     offWS('start_game', handleStartGame);
-    bgMusic.pause();
+    offWS('finish', handleEnemyLeft);
+    stopMusic();
     onLeave();
   }
 

@@ -106,16 +106,127 @@
   background: rgba(39, 174, 96, 0.5);
 }
 
+.cell.preview-invalid {
+  background: rgba(231, 76, 60, 0.75);
+  cursor: not-allowed;
+}
+
+#player-board img {
+  transition: filter 0.15s;
+}
+
+#player-board img.ship-hover {
+  filter: brightness(1.3) drop-shadow(0 0 6px #f1c40f);
+}
+
 /* Поставленный корабль */
 .cell.ship-placed {
   background: transparent;
   border: none;
 }
 
-/* --- Состояния клеток (для тестов) --- */
-.cell.shot-miss {
-  background: #ecf0f1;
-  border-color: #bdc3c7;
+/* --- Бой --- */
+.turn-indicator {
+  color: #e74c3c;
+  font-weight: bold;
+}
+
+.turn-indicator.my-turn {
+  color: #2ecc71;
+}
+
+.score {
+  margin-top: 5px;
+  color: #bdc3c7;
+}
+
+.battle-ship-img {
+  position: absolute;
+  pointer-events: none;
+}
+
+.cell.miss,
+.cell.shot,
+.cell.killed {
+  position: relative;
+  z-index: 2;
+  cursor: default;
+  transition: none;
+  background-repeat: no-repeat;
+  /* картинки - спрайты из 6 кадров */
+  background-size: 600% auto;
+}
+
+.cell.miss {
+  background-image: url('../assets/effects/splash.png');
+  background-position: 60% center;
+  background-color: rgba(255, 255, 255, 0.05);
+  animation: splash 0.4s steps(3) both;
+}
+
+.cell.shot {
+  background-image: url('../assets/effects/explosion.png');
+  background-position: 40% center;
+  background-color: rgba(241, 196, 15, 0.35);
+  animation: explode 0.3s steps(2) both;
+}
+
+.cell.killed {
+  background-image: url('../assets/effects/explosion.png');
+  background-position: 40% center;
+  background-color: rgba(231, 76, 60, 0.6);
+  animation: explode-killed 0.3s steps(2) both;
+}
+
+/* кадры 1-4 всплеска, останавливаемся на самом высоком */
+@keyframes splash {
+  from {
+    background-position: 0% center;
+  }
+  to {
+    background-position: 60% center;
+  }
+}
+
+/* кадры 1-3 взрыва, останавливаемся на самом большом */
+@keyframes explode {
+  from {
+    background-position: 0% center;
+  }
+  to {
+    background-position: 40% center;
+  }
+}
+
+/* отдельное имя, чтобы анимация перезапустилась, когда shot стал killed */
+@keyframes explode-killed {
+  from {
+    background-position: 0% center;
+  }
+  to {
+    background-position: 40% center;
+  }
+}
+
+#my-battle-board .cell {
+  cursor: default;
+}
+
+#my-battle-board .cell:hover:not(.miss, .shot, .killed) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.disabled-board {
+  opacity: 0.6;
+}
+
+.disabled-board .cell {
+  cursor: not-allowed;
+}
+
+.game-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* --- Кнопки управления --- */
