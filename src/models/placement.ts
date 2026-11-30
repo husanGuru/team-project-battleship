@@ -47,6 +47,37 @@ export const canPlaceShip = (placed: PlacedShip[], newShip: PlacedShip): boolean
   );
 };
 
+// все позиции, куда можно поставить корабль с учётом уже стоящих
+export const getValidPositions = (placed: PlacedShip[], size: number): PlacedShip[] => {
+  const positions: PlacedShip[] = [];
+  // однопалубному повороты не нужны
+  const directions = size === 1 ? [true] : [true, false];
+
+  for (let y = 0; y < BOARD_SIZE; y++) {
+    for (let x = 0; x < BOARD_SIZE; x++) {
+      directions.forEach((isHorizontal) => {
+        const ship = { x, y, size, isHorizontal };
+        if (canPlaceShip(placed, ship)) positions.push(ship);
+      });
+    }
+  }
+  return positions;
+};
+
+export const generateRandomFleet = (random: () => number = Math.random): PlacedShip[] => {
+  const placed: PlacedShip[] = [];
+
+  FLEET.forEach((item) => {
+    for (let i = 0; i < item.count; i++) {
+      const positions = getValidPositions(placed, item.size);
+      const ship = positions[Math.floor(random() * positions.length)];
+      if (ship) placed.push(ship);
+    }
+  });
+
+  return placed;
+};
+
 // на сервере direction: true значит вертикальный корабль
 export const toServerShips = (placed: PlacedShip[]): Ship[] =>
   placed.map((ship) => ({

@@ -18,6 +18,7 @@ import {
   TOTAL_SHIPS,
   canPlaceShip,
   fitsOnBoard,
+  generateRandomFleet,
   getShipCells,
   sizeToType,
   toServerShips,
@@ -106,6 +107,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
           </div>
         </div>
         <div class="game-controls">
+          <button id="btn-random" class="btn-primary">Случайная расстановка</button>
           <button id="btn-ready" class="btn-primary" style="opacity: 0.5; pointer-events: none;">Готов к бою</button>
           <button id="btn-leave" class="btn-secondary">Выйти в меню</button>
         </div>
@@ -127,6 +129,27 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     const board = document.getElementById('player-board') as HTMLElement;
     const dock = document.getElementById('ship-dock') as HTMLElement;
     const btnReady = document.getElementById('btn-ready') as HTMLButtonElement;
+    const btnRandom = document.getElementById('btn-random') as HTMLButtonElement;
+
+    const drawShip = (ship: PlacedShip) => {
+      const shipImg = document.createElement('img');
+      shipImg.src = getImage(sizeToType(ship.size), ship.isHorizontal ? 'H' : 'V');
+      shipImg.style.position = 'absolute';
+      shipImg.style.left = `${ship.x * 37}px`;
+      shipImg.style.top = `${ship.y * 37}px`;
+      shipImg.style.pointerEvents = 'none';
+
+      const longSide = `${ship.size * 35 + (ship.size - 1) * 2}px`;
+      shipImg.style.width = ship.isHorizontal ? longSide : '35px';
+      shipImg.style.height = ship.isHorizontal ? '35px' : longSide;
+      board.appendChild(shipImg);
+    };
+
+    const updateReadyButton = () => {
+      const isReady = placedShipsData.length === TOTAL_SHIPS;
+      btnReady.style.opacity = isReady ? '1' : '0.5';
+      btnReady.style.pointerEvents = isReady ? 'auto' : 'none';
+    };
 
     // Выбор корабля
     dock.addEventListener('click', (e) => {
@@ -183,24 +206,9 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
 
       fleetItem.count -= 1;
 
-      placedShipsData.push({ x, y, size: selectedShipSize, isHorizontal });
-
-      // Отрисовка корабля
-      const shipImg = document.createElement('img');
-      shipImg.src = getImage(sizeToType(selectedShipSize), isHorizontal ? 'H' : 'V');
-      shipImg.style.position = 'absolute';
-      shipImg.style.left = `${x * 37}px`;
-      shipImg.style.top = `${y * 37}px`;
-      shipImg.style.pointerEvents = 'none';
-
-      if (isHorizontal) {
-        shipImg.style.width = `${selectedShipSize * 35 + (selectedShipSize - 1) * 2}px`;
-        shipImg.style.height = `35px`;
-      } else {
-        shipImg.style.width = `35px`;
-        shipImg.style.height = `${selectedShipSize * 35 + (selectedShipSize - 1) * 2}px`;
-      }
-      board.appendChild(shipImg);
+      const ship = { x, y, size: selectedShipSize, isHorizontal };
+      placedShipsData.push(ship);
+      drawShip(ship);
 
       // Если корабли этого типа закончились — снимаем выделение
       if (fleetItem.count === 0) {
@@ -211,11 +219,21 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
       renderDock();
       clearPreview();
 
-      // Активация кнопки
-      if (placedShipsData.length === TOTAL_SHIPS) {
-        btnReady.style.opacity = '1';
-        btnReady.style.pointerEvents = 'auto';
-      }
+      updateReadyButton();
+    });
+
+    // Случайная расстановка (заменяет уже поставленные корабли)
+    btnRandom.addEventListener('click', () => {
+      board.querySelectorAll('img').forEach((img) => img.remove());
+      placedShipsData.length = 0;
+      placedShipsData.push(...generateRandomFleet());
+      placedShipsData.forEach(drawShip);
+
+      remainingFleet.forEach((item) => (item.count = 0));
+      selectedShipSize = 0;
+      renderDock();
+      clearPreview();
+      updateReadyButton();
     });
 
     // КНОПКА ГОТОВ

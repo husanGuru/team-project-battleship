@@ -1,4 +1,13 @@
-import { canPlaceShip, fitsOnBoard, getShipCells, toServerShips, TOTAL_SHIPS } from './placement';
+import {
+  FLEET,
+  canPlaceShip,
+  fitsOnBoard,
+  generateRandomFleet,
+  getValidPositions,
+  getShipCells,
+  toServerShips,
+  TOTAL_SHIPS,
+} from './placement';
 
 describe('getShipCells', () => {
   it('returns horizontal cells', () => {
@@ -58,4 +67,44 @@ describe('toServerShips', () => {
 
 it('fleet has 10 ships', () => {
   expect(TOTAL_SHIPS).toBe(10);
+});
+
+describe('getValidPositions', () => {
+  it('returns all positions on empty board', () => {
+    expect(getValidPositions([], 1)).toHaveLength(100);
+    // 7 * 10 горизонтальных + 7 * 10 вертикальных
+    expect(getValidPositions([], 4)).toHaveLength(140);
+  });
+
+  it('skips positions near placed ships', () => {
+    const placed = [{ x: 0, y: 0, size: 1, isHorizontal: true }];
+    const positions = getValidPositions(placed, 1);
+    expect(positions).toHaveLength(96);
+    expect(positions).not.toContainEqual({ x: 1, y: 1, size: 1, isHorizontal: true });
+  });
+});
+
+describe('generateRandomFleet', () => {
+  it('uses random to choose a position', () => {
+    const [first] = generateRandomFleet(() => 0);
+    expect(first).toEqual({ x: 0, y: 0, size: 4, isHorizontal: true });
+  });
+
+  it('places the whole fleet', () => {
+    const fleet = generateRandomFleet();
+    expect(fleet).toHaveLength(TOTAL_SHIPS);
+    FLEET.forEach((item) => {
+      expect(fleet.filter((ship) => ship.size === item.size)).toHaveLength(item.count);
+    });
+  });
+
+  it('ships do not touch each other', () => {
+    for (let run = 0; run < 50; run++) {
+      const fleet = generateRandomFleet();
+      fleet.forEach((ship, i) => {
+        const others = fleet.filter((_, j) => j !== i);
+        expect(canPlaceShip(others, ship)).toBe(true);
+      });
+    }
+  });
 });
