@@ -53,10 +53,8 @@ export const renderBattleScreen = (myShips: Ship[], onLeave: () => void): void =
       </div>
       
       <div class="game-layout">
-        <!-- Левое поле: Ваши корабли -->
         ${generateBoard('my-battle-board', 'Ваш флот', false)}
         
-        <!-- Правое поле: Для выстрелов по врагу -->
         ${generateBoard('enemy-battle-board', 'Флот противника', true)}
       </div>
       
