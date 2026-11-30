@@ -5,6 +5,7 @@
 @import url('./main.css');
 @import url('./modalStartRoom.css');
 @import url('./game.css');
+@import url('./settings.css');
 
 body {
   margin: 0 auto;

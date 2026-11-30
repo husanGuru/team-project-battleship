@@ -3,7 +3,12 @@ export const showVictoryModal = (
   isWinner: boolean,
   score: string,
   onClose: () => void,
+  message?: string,
 ): void => {
+  const defaultMessage = isWinner
+    ? 'Вы потопили все корабли противника!'
+    : 'Все ваши корабли уничтожены.';
+
   // Создаем оверлей
   const modalOverlay = document.createElement('div');
   modalOverlay.className = 'modal__overlay';
@@ -16,7 +21,7 @@ export const showVictoryModal = (
       
       <div class="modal__content">
         <p class="modal__subtitle">
-          ${isWinner ? 'Вы потопили все корабли противника!' : 'Все ваши корабли уничтожены.'}
+          ${message ?? defaultMessage}
         </p>
         
         <p class="modal__description">
