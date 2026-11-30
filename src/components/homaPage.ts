@@ -1,8 +1,15 @@
 import shipsImg from '../assets/shipsMain.png';
 import { modalStartRoom } from './modalStartRoom';
 import { initRoomsList } from './initRoomsList';
-import { connectWS, onWS } from '../utils/servises';
-import { showGameStartedPlaceholder } from './screens';
+import { connectWS, onWS, offWS } from '../utils/servises';
+import { setPlayerIndex } from './initRoomsList';
+import { showGameScreen } from './game';
+import { CreateGamePayload } from '../utils/ws';
+
+const handleCreateGame = (data: CreateGamePayload): void => {
+  setPlayerIndex(data.idPlayer);
+  showGameScreen(data.idGame, data.idPlayer, homePage);
+};
 
 export function homePage() {
   connectWS();
@@ -50,9 +57,7 @@ export function homePage() {
   // Отрисовка комнат
   initRoomsList();
 
-  // Обработка старта игры (когда второй игрок присоединился)
-  onWS('create_game', (data: { idGame: number; idPlayer: number }) => {
-    console.log('Игра началась! Данные от сервера:', data);
-    showGameStartedPlaceholder(data.idGame);
-  });
+  // Старт игры
+  offWS('create_game', handleCreateGame);
+  onWS('create_game', handleCreateGame);
 }

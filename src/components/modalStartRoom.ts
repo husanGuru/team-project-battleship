@@ -1,14 +1,9 @@
 // src/components/modalStartRoom.ts
 import { connectWS, sendWS, onWS } from '../utils/servises';
 import { offWS } from '../utils/servises';
-import {
-  RegResponse,
-  CreateRoomPayload,
-  AddUserToRoomPayload,
-  CreateGamePayload,
-} from '../utils/ws';
+import { RegResponse, CreateRoomPayload, AddUserToRoomPayload } from '../utils/ws';
 import { setPlayerIndex } from './initRoomsList';
-import { showWaitingScreen, showGameStartedPlaceholder } from './screens';
+import { showWaitingScreen } from './screens';
 import { homePage } from './homaPage';
 import { showGameScreen } from './game';
 
@@ -63,7 +58,6 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
 
       capturedPassword = password;
 
-      // Повторный клик (например, после ошибки) не должен дублировать подписки
       unsubscribe();
 
       if (roomIdToJoin) {
@@ -119,10 +113,8 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
     );
   }
 
-  function handleJoinSuccess(data: CreateGamePayload): void {
-    setPlayerIndex(data.idPlayer);
+  function handleJoinSuccess(): void {
     cleanup();
-    showGameStartedPlaceholder(data.idGame);
   }
 
   function handleError(errText: string): void {

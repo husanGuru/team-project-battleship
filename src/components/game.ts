@@ -12,7 +12,7 @@ import bgMusicSrc from '../assets/sounds/music.mp3';
 import { sendWS, onWS, offWS } from '../utils/servises';
 import { renderBattleScreen, Ship } from './battleScreen';
 
-export const showGameScreen = (gameId: number, _playerId: number, onLeave: () => void): void => {
+export const showGameScreen = (gameId: number, playerId: number, onLeave: () => void): void => {
   const container = document.querySelector('#app');
   if (!container) return;
 
@@ -62,7 +62,7 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
   const fitsOnBoard = (x: number, y: number, size: number, horizontal: boolean): boolean =>
     horizontal ? x + size <= 10 : y + size <= 10;
 
-  // Корабли не могут пересекаться и касаться друг друга (даже по диагонали)
+  // Без пересечений и касаний
   const hasConflict = (x: number, y: number, size: number, horizontal: boolean): boolean => {
     const newCells = getShipCells(x, y, size, horizontal);
     return placedShipsData.some((ship) =>
@@ -80,7 +80,7 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
       .forEach((c) => c.classList.remove('preview-valid'));
   };
 
-  // Поворот (R). Именованный обработчик, чтобы снять его при выходе с экрана
+  // Поворот
   const handleRotate = (e: KeyboardEvent) => {
     if (e.code === 'KeyR' && selectedShipSize > 0) {
       isHorizontal = !isHorizontal;
@@ -167,7 +167,7 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
 
     window.addEventListener('keydown', handleRotate);
 
-    // Призрак при наведении (только если корабль можно поставить)
+    // Призрак при наведении
     board.addEventListener('mouseover', (e) => {
       const cell = (e.target as HTMLElement).closest('.cell') as HTMLElement;
       if (!cell || selectedShipSize === 0) return;
@@ -237,7 +237,7 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
       renderDock();
       clearPreview();
 
-      // Активация кнопки — только когда расставлен весь флот
+      // Активация кнопки
       if (placedShipsData.length === TOTAL_SHIPS) {
         btnReady.style.opacity = '1';
         btnReady.style.pointerEvents = 'auto';
@@ -259,6 +259,7 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
       sendWS('add_ships', {
         gameId,
         ships: myShips,
+        indexPlayer: playerId,
       });
       showWaitingForOpponent();
     });
