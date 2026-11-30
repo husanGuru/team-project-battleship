@@ -7,9 +7,9 @@ import mediumV from '../assets/ships/medium.png';
 import mediumH from '../assets/ships/mediumH.png';
 import smallV from '../assets/ships/small.png';
 import smallH from '../assets/ships/smallH.png';
-import bgMusicSrc from '../assets/sounds/music.mp3';
 
 import { sendWS, onWS, offWS } from '../utils/servises';
+import { startMusic, stopMusic } from '../utils/sound';
 import { Ship } from '../utils/ws';
 import { renderBattleScreen } from './battleScreen';
 import {
@@ -27,11 +27,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
   const container = document.querySelector('#app');
   if (!container) return;
 
-  // --- МУЗЫКА ---
-  const bgMusic = new Audio(bgMusicSrc);
-  bgMusic.loop = true;
-  bgMusic.volume = 0.3;
-  bgMusic.play().catch(() => {});
+  startMusic();
 
   // --- СОСТОЯНИЕ ---
   let myShips: Ship[] = [];
@@ -119,10 +115,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     // Первичная отрисовка дока
     renderDock();
 
-    document.getElementById('btn-leave')?.addEventListener('click', () => {
-      bgMusic.pause();
-      cleanup();
-    });
+    document.getElementById('btn-leave')?.addEventListener('click', cleanup);
 
     setupPlacementLogic();
   };
@@ -270,7 +263,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
   function cleanup() {
     window.removeEventListener('keydown', handleRotate);
     offWS('start_game', handleStartGame);
-    bgMusic.pause();
+    stopMusic();
     onLeave();
   }
 
