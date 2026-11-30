@@ -10,6 +10,7 @@ import { AttackPayload, FinishPayload, Ship, TurnPayload } from '../utils/ws';
 import { sendWS, onWS, offWS } from '../utils/servises';
 import { playSound } from '../utils/sound';
 import { Board, applyAttack, canShoot, createBoard, getRandomTarget } from '../models/battle';
+import { TOTAL_SHIPS } from '../models/placement';
 
 interface BattleParams {
   gameId: number;
@@ -152,9 +153,12 @@ export const renderBattleScreen = ({ gameId, playerId, myShips, onLeave }: Battl
   const handleFinish = (data: FinishPayload) => {
     isFinished = true;
     const isWin = data.winPlayer === playerId;
+    // победа, но не все корабли потоплены - значит соперник сдался или вышел
+    const enemyLeft = isWin && myKills < TOTAL_SHIPS;
 
     // TODO: заменить на showVictoryModal из ветки win-section
     turnIndicator.textContent = isWin ? 'Победа!' : 'Поражение';
+    if (enemyLeft) turnIndicator.textContent = 'Победа! Соперник покинул игру';
     turnIndicator.classList.toggle('my-turn', isWin);
     enemyBoardEl.classList.add('disabled-board');
     btnRandom.disabled = true;
@@ -184,7 +188,13 @@ export const renderBattleScreen = ({ gameId, playerId, myShips, onLeave }: Battl
     if (target) shoot(target.x, target.y);
   });
 
-  btnLeave.addEventListener('click', cleanup);
+  btnLeave.addEventListener('click', () => {
+    if (!isFinished) {
+      if (!confirm('Сдаться? Победа достанется сопернику.')) return;
+      sendWS('surrender', { gameId });
+    }
+    cleanup();
+  });
 
   updateTurn();
 };

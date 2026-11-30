@@ -16,6 +16,7 @@ export default class Room {
   hitMap: Record<number, Map<Ship, Set<string>>> = {};
   shots: Record<number, Set<string>> = {};
   currentPlayer?: number;
+  isFinished = false;
 
   constructor({
     playerId,

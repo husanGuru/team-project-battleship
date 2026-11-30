@@ -26,6 +26,9 @@ export function addPlayerToRoom({
 
   return { idGame: room.id, idPlayer: playerId };
 }
+export function getRoomsByPlayer(playerId: number) {
+  return rooms.filter((room) => room.players.includes(playerId));
+}
 export function getFreeRooms() {
   return rooms.filter((room) => room.players.length === 1);
 }

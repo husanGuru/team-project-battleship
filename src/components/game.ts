@@ -115,7 +115,10 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     // Первичная отрисовка дока
     renderDock();
 
-    document.getElementById('btn-leave')?.addEventListener('click', cleanup);
+    document.getElementById('btn-leave')?.addEventListener('click', () => {
+      sendWS('surrender', { gameId });
+      cleanup();
+    });
 
     setupPlacementLogic();
   };
@@ -254,15 +257,24 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
   // --- СЛУШАТЕЛЬ СТАРТА ---
   const handleStartGame = () => {
     offWS('start_game', handleStartGame);
+    offWS('finish', handleEnemyLeft);
     renderBattleScreen({ gameId, playerId, myShips, onLeave: cleanup });
   };
 
+  // соперник вышел, пока мы расставляли корабли
+  const handleEnemyLeft = () => {
+    alert('Соперник покинул игру');
+    cleanup();
+  };
+
   onWS('start_game', handleStartGame);
+  onWS('finish', handleEnemyLeft);
 
   // --- ОЧИСТКА ---
   function cleanup() {
     window.removeEventListener('keydown', handleRotate);
     offWS('start_game', handleStartGame);
+    offWS('finish', handleEnemyLeft);
     stopMusic();
     onLeave();
   }

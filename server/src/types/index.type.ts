@@ -11,6 +11,7 @@ export enum MessageTypes {
   ATTACK = "attack",
   RANDOM_ATTACK = "randomAttack",
   FINISH = "finish",
+  SURRENDER = "surrender",
   UPDATE_ROOM = "update_room",
   UPDATE_WINNERS = "update_winners",
   ERROR = "error",

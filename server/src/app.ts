@@ -10,6 +10,7 @@ import {
   ClientResponse,
   CreateRoomRequestType,
   RegRequestType,
+  SurrenderRequestType,
 } from "./types/request.type";
 import { AuthedWebSocket, MessageTypes } from "./types/index.type";
 import reg from "./controllers/reg";
@@ -21,7 +22,12 @@ import {
   updateRoomState,
   updateWinners,
 } from "./controllers/game";
-import { getRoomById, removeWaitingRoomsByPlayer } from "./store/rooms";
+import {
+  getRoomById,
+  getRoomsByPlayer,
+  removeWaitingRoomsByPlayer,
+} from "./store/rooms";
+import Room from "./entities/Room";
 import { innerParse } from "./utils/innerParse";
 import { innerStringify } from "./utils/innerStringify";
 import {
@@ -50,6 +56,34 @@ httpServer.listen(PORT, () => {
 });
 
 const users = new Map<number, AuthedWebSocket>();
+
+function finishGame(room: Room, winnerId: number) {
+  const isStarted = Object.keys(room.ships).length > 1;
+  room.isFinished = true;
+  room.currentPlayer = undefined;
+
+  const finish = innerStringify({
+    type: MessageTypes.FINISH,
+    data: { winPlayer: winnerId },
+    id: 0,
+  });
+  room.players.forEach((id) => users.get(id)?.send(finish));
+
+  // если вышли во время расстановки, победу не засчитываем
+  if (!isStarted) return;
+
+  addWinners({ name: getPlayerById(winnerId)!.name });
+  const winners = innerStringify(updateWinners());
+  wss.clients.forEach((client) => {
+    if (client.readyState === WebSocket.OPEN) client.send(winners);
+  });
+}
+
+function leaveGame(room: Room | undefined, playerId: number) {
+  if (!room || room.isFinished || !room.players.includes(playerId)) return;
+  const winnerId = room.players.find((player) => player !== playerId);
+  if (winnerId !== undefined) finishGame(room, winnerId);
+}
 
 function handleAttack(ws: AuthedWebSocket, gameId: number, x: number, y: number) {
   const room = getRoomById(gameId);
@@ -85,14 +119,7 @@ function handleAttack(ws: AuthedWebSocket, gameId: number, x: number, y: number)
 
   const killed = result.feedback.some((feedback) => feedback.type === "killed");
   if (killed && isPlayerDefeated(room.ships[enemyId], room.hitMap[enemyId])) {
-    room.currentPlayer = undefined;
-    addWinners({ name: getPlayerById(shooterId)!.name });
-    sendToBoth({ type: MessageTypes.FINISH, data: { winPlayer: shooterId }, id: 0 });
-
-    const winners = innerStringify(updateWinners());
-    wss.clients.forEach((client) => {
-      if (client.readyState === WebSocket.OPEN) client.send(winners);
-    });
+    finishGame(room, shooterId);
     return;
   }
 
@@ -109,8 +136,10 @@ wss.on("connection", (ws: AuthedWebSocket) => {
   ws.on("close", () => {
     if (!ws.playerId) return;
 
-    users.delete(ws.playerId);
-    removeWaitingRoomsByPlayer(ws.playerId);
+    const playerId = ws.playerId;
+    users.delete(playerId);
+    removeWaitingRoomsByPlayer(playerId);
+    getRoomsByPlayer(playerId).forEach((room) => leaveGame(room, playerId));
 
     const availableRooms = updateRoomState();
     wss.clients.forEach((client) => {
@@ -272,6 +301,11 @@ wss.on("connection", (ws: AuthedWebSocket) => {
         case MessageTypes.ATTACK: {
           const { gameId, x, y } = dataParsed.data as AttackRequestType;
           handleAttack(ws, gameId, x, y);
+          break;
+        }
+        case MessageTypes.SURRENDER: {
+          const { gameId } = dataParsed.data as SurrenderRequestType;
+          if (ws.playerId !== undefined) leaveGame(getRoomById(gameId), ws.playerId);
           break;
         }
         case MessageTypes.RANDOM_ATTACK: {

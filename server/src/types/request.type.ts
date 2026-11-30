@@ -29,6 +29,9 @@ export type AddShipsRequestType = {
   ships: Omit<Ship, "indexPlayer">[];
   indexPlayer: number;
 };
+export type SurrenderRequestType = {
+  gameId: number;
+};
 export type AttackRequestType = {
   gameId: number;
   x: number;
