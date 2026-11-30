@@ -44,6 +44,51 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
     return orientation === 'H' ? smallH : smallV;
   };
 
+  const TOTAL_SHIPS = remainingFleet.reduce((sum, item) => sum + item.count, 0);
+
+  const sizeToType = (size: number): Ship['type'] => {
+    if (size === 4) return 'huge';
+    if (size === 3) return 'large';
+    if (size === 2) return 'medium';
+    return 'small';
+  };
+
+  const getShipCells = (x: number, y: number, size: number, horizontal: boolean) =>
+    Array.from({ length: size }, (_, i) => ({
+      x: horizontal ? x + i : x,
+      y: horizontal ? y : y + i,
+    }));
+
+  const fitsOnBoard = (x: number, y: number, size: number, horizontal: boolean): boolean =>
+    horizontal ? x + size <= 10 : y + size <= 10;
+
+  // Корабли не могут пересекаться и касаться друг друга (даже по диагонали)
+  const hasConflict = (x: number, y: number, size: number, horizontal: boolean): boolean => {
+    const newCells = getShipCells(x, y, size, horizontal);
+    return placedShipsData.some((ship) =>
+      getShipCells(ship.x, ship.y, ship.size, ship.isHorizontal).some((placed) =>
+        newCells.some(
+          (cell) => Math.abs(cell.x - placed.x) <= 1 && Math.abs(cell.y - placed.y) <= 1,
+        ),
+      ),
+    );
+  };
+
+  const clearPreview = () => {
+    document
+      .querySelectorAll('.cell.preview-valid')
+      .forEach((c) => c.classList.remove('preview-valid'));
+  };
+
+  // Поворот (R). Именованный обработчик, чтобы снять его при выходе с экрана
+  const handleRotate = (e: KeyboardEvent) => {
+    if (e.code === 'KeyR' && selectedShipSize > 0) {
+      isHorizontal = !isHorizontal;
+      renderDock();
+      clearPreview();
+    }
+  };
+
   // Перерисовка ДОКА
   const renderDock = () => {
     const dock = document.getElementById('ship-dock');
@@ -120,44 +165,27 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
       renderDock(); // Выделяем выбранный
     });
 
-    // Поворот
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyR' && selectedShipSize > 0) {
-        isHorizontal = !isHorizontal;
-        renderDock(); // Перерисовываем, чтобы картинка в доке повернулась
-        document
-          .querySelectorAll('.cell.preview-valid')
-          .forEach((c) => c.classList.remove('preview-valid'));
-      }
-    });
+    window.addEventListener('keydown', handleRotate);
 
-    // Призрак при наведении
+    // Призрак при наведении (только если корабль можно поставить)
     board.addEventListener('mouseover', (e) => {
       const cell = (e.target as HTMLElement).closest('.cell') as HTMLElement;
       if (!cell || selectedShipSize === 0) return;
       const x = Number(cell.dataset.x);
       const y = Number(cell.dataset.y);
-      document
-        .querySelectorAll('.cell.preview-valid')
-        .forEach((c) => c.classList.remove('preview-valid'));
+      clearPreview();
 
-      if (isHorizontal && x + selectedShipSize > 10) return;
-      if (!isHorizontal && y + selectedShipSize > 10) return;
+      if (!fitsOnBoard(x, y, selectedShipSize, isHorizontal)) return;
+      if (hasConflict(x, y, selectedShipSize, isHorizontal)) return;
 
-      for (let i = 0; i < selectedShipSize; i++) {
-        const tx = isHorizontal ? x + i : x;
-        const ty = isHorizontal ? y : y + i;
+      getShipCells(x, y, selectedShipSize, isHorizontal).forEach((c) => {
         document
-          .querySelector(`.cell[data-x="${tx}"][data-y="${ty}"]`)
+          .querySelector(`.cell[data-x="${c.x}"][data-y="${c.y}"]`)
           ?.classList.add('preview-valid');
-      }
+      });
     });
 
-    board.addEventListener('mouseleave', () => {
-      document
-        .querySelectorAll('.cell.preview-valid')
-        .forEach((c) => c.classList.remove('preview-valid'));
-    });
+    board.addEventListener('mouseleave', clearPreview);
 
     // Установка корабля
     board.addEventListener('click', (e) => {
@@ -166,21 +194,10 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
       const x = Number(cell.dataset.x);
       const y = Number(cell.dataset.y);
 
-      if (isHorizontal && x + selectedShipSize > 10) return;
-      if (!isHorizontal && y + selectedShipSize > 10) return;
+      if (!fitsOnBoard(x, y, selectedShipSize, isHorizontal)) return;
 
-      // Проверка
-      const isOccupied = placedShipsData.some((ship) => {
-        for (let i = 0; i < ship.size; i++) {
-          const checkX = ship.isHorizontal ? ship.x + i : ship.x;
-          const checkY = ship.isHorizontal ? ship.y : ship.y + i;
-          if (checkX === x && checkY === y) return true; // Проверка на пересечение (по левому верхнему углу)
-        }
-        return false;
-      });
-
-      if (isOccupied) {
-        alert('Здесь уже стоит корабль!');
+      if (hasConflict(x, y, selectedShipSize, isHorizontal)) {
+        alert('Корабли не могут пересекаться или касаться друг друга!');
         return;
       }
 
@@ -196,15 +213,7 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
 
       // Отрисовка корабля
       const shipImg = document.createElement('img');
-      const typeStr =
-        selectedShipSize === 4
-          ? 'huge'
-          : selectedShipSize === 3
-            ? 'large'
-            : selectedShipSize === 2
-              ? 'medium'
-              : 'small';
-      shipImg.src = getImage(typeStr, isHorizontal ? 'H' : 'V');
+      shipImg.src = getImage(sizeToType(selectedShipSize), isHorizontal ? 'H' : 'V');
       shipImg.style.position = 'absolute';
       shipImg.style.left = `${x * 37}px`;
       shipImg.style.top = `${y * 37}px`;
@@ -226,12 +235,10 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
 
       // Обновляем док (цифры уменьшатся, если 0 - станет серым)
       renderDock();
-      document
-        .querySelectorAll('.cell.preview-valid')
-        .forEach((c) => c.classList.remove('preview-valid'));
+      clearPreview();
 
-      // Активация кнопки (если поставили >= 4 кораблей)
-      if (placedShipsData.length >= 4) {
+      // Активация кнопки — только когда расставлен весь флот
+      if (placedShipsData.length === TOTAL_SHIPS) {
         btnReady.style.opacity = '1';
         btnReady.style.pointerEvents = 'auto';
       }
@@ -239,24 +246,20 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
 
     // КНОПКА ГОТОВ
     btnReady.addEventListener('click', () => {
+      if (placedShipsData.length !== TOTAL_SHIPS) return;
+
       myShips = placedShipsData.map((ship) => ({
         position: { x: ship.x, y: ship.y },
         direction: ship.isHorizontal,
         length: ship.size,
-        type:
-          ship.size === 4
-            ? 'huge'
-            : ship.size === 3
-              ? 'large'
-              : ship.size === 2
-                ? 'medium'
-                : 'small',
+        type: sizeToType(ship.size),
       }));
 
+      window.removeEventListener('keydown', handleRotate);
       sendWS('add_ships', {
         gameId,
         ships: myShips,
-      }); // Пока закомментируем
+      });
       showWaitingForOpponent();
     });
   };
@@ -268,10 +271,13 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
         <h2>Корабли расставлены!</h2>
         <p>Ожидание готовности соперника...</p>
         <div class="loader"></div>
-        
-        <button id="btn-dev-battle" class="btn-primary" style="margin-top: 30px; background: #8e44ad;">
+        ${
+          import.meta.env.DEV
+            ? `<button id="btn-dev-battle" class="btn-primary" style="margin-top: 30px; background: #8e44ad;">
           🛠 DEV: Начать бой (без второго игрока)
-        </button>
+        </button>`
+            : ''
+        }
       </div>
     `;
 
@@ -289,6 +295,7 @@ export const showGameScreen = (gameId: number, _playerId: number, onLeave: () =>
 
   // --- ОЧИСТКА ---
   function cleanup() {
+    window.removeEventListener('keydown', handleRotate);
     offWS('start_game', handleStartGame);
     bgMusic.pause();
     onLeave();
