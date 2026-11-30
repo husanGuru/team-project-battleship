@@ -1,14 +1,9 @@
 // src/components/modalStartRoom.ts
 import { connectWS, sendWS, onWS } from '../utils/servises';
 import { offWS } from '../utils/servises';
-import {
-  RegResponse,
-  CreateRoomPayload,
-  AddUserToRoomPayload,
-  CreateGamePayload,
-} from '../utils/ws';
+import { RegResponse, CreateRoomPayload, AddUserToRoomPayload } from '../utils/ws';
 import { setPlayerIndex } from './initRoomsList';
-import { showWaitingScreen, showGameStartedPlaceholder } from './screens';
+import { showWaitingScreen } from './screens';
 import { homePage } from './homaPage';
 import { showGameScreen } from './game';
 
@@ -63,6 +58,8 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
 
       capturedPassword = password;
 
+      unsubscribe();
+
       if (roomIdToJoin) {
         onWS('create_game', handleJoinSuccess);
         onWS('error', handleError);
@@ -82,12 +79,16 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
 
   const modal = createModal();
 
-  function cleanup(): void {
-    modal.remove();
-    document.body.classList.remove('no-scroll');
+  function unsubscribe(): void {
     offWS('reg', handleReg);
     offWS('create_game', handleJoinSuccess);
     offWS('error', handleError);
+  }
+
+  function cleanup(): void {
+    modal.remove();
+    document.body.classList.remove('no-scroll');
+    unsubscribe();
   }
 
   function handleReg(data: RegResponse): void {
@@ -112,10 +113,8 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
     );
   }
 
-  function handleJoinSuccess(data: CreateGamePayload): void {
-    setPlayerIndex(data.idPlayer);
+  function handleJoinSuccess(): void {
     cleanup();
-    showGameStartedPlaceholder(data.idGame);
   }
 
   function handleError(errText: string): void {

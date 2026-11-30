@@ -1,4 +1,3 @@
-// src/services/websocket.ts
 import { WSMessage } from './ws';
 
 const WS_URL = import.meta.env.VITE_WS_URL;

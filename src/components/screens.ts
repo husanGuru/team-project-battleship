@@ -1,5 +1,3 @@
-import { showGameScreen } from './game';
-
 export const showWaitingScreen = (onCancel: () => void, onDevSkip: () => void): void => {
   const container = document.querySelector('#app');
   if (!container) return;
@@ -21,22 +19,5 @@ export const showWaitingScreen = (onCancel: () => void, onDevSkip: () => void): 
 
   document.querySelector('#btn-cancel-waiting')?.addEventListener('click', onCancel);
 
-  document.querySelector('#btn-dev-skip')?.addEventListener('click', () => {
-    showGameScreen(999, 1, () => window.location.reload());
-  });
-
   document.querySelector('#btn-dev-skip')?.addEventListener('click', onDevSkip);
-};
-
-export const showGameStartedPlaceholder = (idGame: number): void => {
-  const container = document.querySelector('#app');
-  if (!container) return;
-
-  container.innerHTML = `
-    <div class="waiting-screen">
-      <h2>Игра началась!</h2>
-      <p>ID игры: ${idGame}</p>
-      <p>Переход к расстановке кораблей...</p>
-    </div>
-  `;
 };
