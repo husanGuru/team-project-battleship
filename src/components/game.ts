@@ -12,7 +12,7 @@ import bgMusicSrc from '../assets/sounds/music.mp3';
 import { sendWS, onWS, offWS } from '../utils/servises';
 import { renderBattleScreen, Ship } from './battleScreen';
 
-export const showGameScreen = (gameId: number, playerId: number, onLeave: () => void): void => {
+export const showGameScreen = (gameId: number, _playerId: number, onLeave: () => void): void => {
   const container = document.querySelector('#app');
   if (!container) return;
 
