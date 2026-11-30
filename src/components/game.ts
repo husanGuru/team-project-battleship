@@ -10,7 +10,18 @@ import smallH from '../assets/ships/smallH.png';
 import bgMusicSrc from '../assets/sounds/music.mp3';
 
 import { sendWS, onWS, offWS } from '../utils/servises';
-import { renderBattleScreen, Ship } from './battleScreen';
+import { Ship } from '../utils/ws';
+import { renderBattleScreen } from './battleScreen';
+import {
+  FLEET,
+  PlacedShip,
+  TOTAL_SHIPS,
+  canPlaceShip,
+  fitsOnBoard,
+  getShipCells,
+  sizeToType,
+  toServerShips,
+} from '../models/placement';
 
 export const showGameScreen = (gameId: number, playerId: number, onLeave: () => void): void => {
   const container = document.querySelector('#app');
@@ -24,18 +35,12 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
 
   // --- СОСТОЯНИЕ ---
   let myShips: Ship[] = [];
-  const placedShipsData: { x: number; y: number; size: number; isHorizontal: boolean }[] = [];
+  const placedShipsData: PlacedShip[] = [];
 
   let selectedShipSize = 0;
   let isHorizontal = true;
 
-  // Ships in docs
-  const remainingFleet = [
-    { size: 4, type: 'huge', count: 1 },
-    { size: 3, type: 'large', count: 2 },
-    { size: 2, type: 'medium', count: 3 },
-    { size: 1, type: 'small', count: 4 },
-  ];
+  const remainingFleet = FLEET.map((item) => ({ ...item }));
 
   const getImage = (type: string, orientation: 'H' | 'V'): string => {
     if (type === 'huge') return orientation === 'H' ? hugeH : hugeV;
@@ -44,35 +49,8 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     return orientation === 'H' ? smallH : smallV;
   };
 
-  const TOTAL_SHIPS = remainingFleet.reduce((sum, item) => sum + item.count, 0);
-
-  const sizeToType = (size: number): Ship['type'] => {
-    if (size === 4) return 'huge';
-    if (size === 3) return 'large';
-    if (size === 2) return 'medium';
-    return 'small';
-  };
-
-  const getShipCells = (x: number, y: number, size: number, horizontal: boolean) =>
-    Array.from({ length: size }, (_, i) => ({
-      x: horizontal ? x + i : x,
-      y: horizontal ? y : y + i,
-    }));
-
-  const fitsOnBoard = (x: number, y: number, size: number, horizontal: boolean): boolean =>
-    horizontal ? x + size <= 10 : y + size <= 10;
-
-  // Без пересечений и касаний
-  const hasConflict = (x: number, y: number, size: number, horizontal: boolean): boolean => {
-    const newCells = getShipCells(x, y, size, horizontal);
-    return placedShipsData.some((ship) =>
-      getShipCells(ship.x, ship.y, ship.size, ship.isHorizontal).some((placed) =>
-        newCells.some(
-          (cell) => Math.abs(cell.x - placed.x) <= 1 && Math.abs(cell.y - placed.y) <= 1,
-        ),
-      ),
-    );
-  };
+  const hasConflict = (x: number, y: number, size: number, horizontal: boolean): boolean =>
+    !canPlaceShip(placedShipsData, { x, y, size, isHorizontal: horizontal });
 
   const clearPreview = () => {
     document
@@ -248,12 +226,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     btnReady.addEventListener('click', () => {
       if (placedShipsData.length !== TOTAL_SHIPS) return;
 
-      myShips = placedShipsData.map((ship) => ({
-        position: { x: ship.x, y: ship.y },
-        direction: ship.isHorizontal,
-        length: ship.size,
-        type: sizeToType(ship.size),
-      }));
+      myShips = toServerShips(placedShipsData);
 
       window.removeEventListener('keydown', handleRotate);
       sendWS('add_ships', {

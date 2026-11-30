@@ -6,13 +6,7 @@ import mediumV from '../assets/ships/medium.png';
 import mediumH from '../assets/ships/mediumH.png';
 import smallV from '../assets/ships/small.png';
 import smallH from '../assets/ships/smallH.png';
-
-export interface Ship {
-  position: { x: number; y: number };
-  direction: boolean; // true - горизонтально, false - вертикально
-  length: number;
-  type: 'small' | 'medium' | 'large' | 'huge';
-}
+import { Ship } from '../utils/ws';
 
 // Вспомогательная функция для картинок
 const getImage = (type: string, orientation: 'H' | 'V'): string => {
@@ -68,8 +62,9 @@ export const renderBattleScreen = (myShips: Ship[], onLeave: () => void): void =
   // 1. Отрисовываем мои корабли на левом поле
   const myBoard = document.getElementById('my-battle-board') as HTMLElement;
   myShips.forEach((ship) => {
+    const isHorizontal = !ship.direction;
     const shipImg = document.createElement('img');
-    shipImg.src = getImage(ship.type, ship.direction ? 'H' : 'V');
+    shipImg.src = getImage(ship.type, isHorizontal ? 'H' : 'V');
     shipImg.style.position = 'absolute';
 
     // 37px = 35px (клетка) + 2px (отступ сетки)
@@ -77,7 +72,7 @@ export const renderBattleScreen = (myShips: Ship[], onLeave: () => void): void =
     shipImg.style.top = `${ship.position.y * 37}px`;
     shipImg.style.pointerEvents = 'none'; // Чтобы клики проходили сквозь картинку
 
-    if (ship.direction) {
+    if (isHorizontal) {
       shipImg.style.width = `${ship.length * 35 + (ship.length - 1) * 2}px`;
       shipImg.style.height = `35px`;
     } else {
