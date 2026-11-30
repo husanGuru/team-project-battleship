@@ -138,8 +138,9 @@
   position: relative;
   z-index: 2;
   cursor: default;
+  transition: none;
   background-repeat: no-repeat;
-  /* картинки - спрайты из 6 кадров, показываем один кадр */
+  /* картинки - спрайты из 6 кадров */
   background-size: 600% auto;
 }
 
@@ -147,18 +148,51 @@
   background-image: url('../assets/effects/splash.png');
   background-position: 60% center;
   background-color: rgba(255, 255, 255, 0.05);
+  animation: splash 0.4s steps(3) both;
 }
 
 .cell.shot {
   background-image: url('../assets/effects/explosion.png');
   background-position: 40% center;
   background-color: rgba(241, 196, 15, 0.35);
+  animation: explode 0.3s steps(2) both;
 }
 
 .cell.killed {
   background-image: url('../assets/effects/explosion.png');
   background-position: 40% center;
   background-color: rgba(231, 76, 60, 0.6);
+  animation: explode-killed 0.3s steps(2) both;
+}
+
+/* кадры 1-4 всплеска, останавливаемся на самом высоком */
+@keyframes splash {
+  from {
+    background-position: 0% center;
+  }
+  to {
+    background-position: 60% center;
+  }
+}
+
+/* кадры 1-3 взрыва, останавливаемся на самом большом */
+@keyframes explode {
+  from {
+    background-position: 0% center;
+  }
+  to {
+    background-position: 40% center;
+  }
+}
+
+/* отдельное имя, чтобы анимация перезапустилась, когда shot стал killed */
+@keyframes explode-killed {
+  from {
+    background-position: 0% center;
+  }
+  to {
+    background-position: 40% center;
+  }
 }
 
 #my-battle-board .cell {
