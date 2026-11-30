@@ -18,7 +18,6 @@ import {
   TOTAL_SHIPS,
   canPlaceShip,
   findShipAt,
-  fitsOnBoard,
   generateRandomFleet,
   getShipCells,
   sizeToType,
@@ -47,13 +46,38 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     return orientation === 'H' ? smallH : smallV;
   };
 
-  const hasConflict = (x: number, y: number, size: number, horizontal: boolean): boolean =>
-    !canPlaceShip(placedShipsData, { x, y, size, isHorizontal: horizontal });
+  let hoveredCell: { x: number; y: number } | null = null;
 
   const clearPreview = () => {
     document
-      .querySelectorAll('.cell.preview-valid')
-      .forEach((c) => c.classList.remove('preview-valid'));
+      .querySelectorAll('.cell.preview-valid, .cell.preview-invalid')
+      .forEach((c) => c.classList.remove('preview-valid', 'preview-invalid'));
+    document
+      .querySelectorAll('#player-board img.ship-hover')
+      .forEach((img) => img.classList.remove('ship-hover'));
+  };
+
+  // зелёный - можно поставить, красный - нельзя
+  const showPreview = () => {
+    clearPreview();
+    if (!hoveredCell) return;
+    const { x, y } = hoveredCell;
+
+    // наведение на стоящий корабль - подсвечиваем, что его можно взять
+    const shipIndex = findShipAt(placedShipsData, x, y);
+    if (shipIndex !== -1) {
+      document.querySelectorAll('#player-board img')[shipIndex]?.classList.add('ship-hover');
+      return;
+    }
+    if (selectedShipSize === 0) return;
+
+    const ship = { x, y, size: selectedShipSize, isHorizontal };
+    const previewClass = canPlaceShip(placedShipsData, ship) ? 'preview-valid' : 'preview-invalid';
+    getShipCells(x, y, selectedShipSize, isHorizontal).forEach((c) => {
+      document
+        .querySelector(`#player-board .cell[data-x="${c.x}"][data-y="${c.y}"]`)
+        ?.classList.add(previewClass);
+    });
   };
 
   // Поворот
@@ -61,7 +85,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     if (e.code === 'KeyR' && selectedShipSize > 0) {
       isHorizontal = !isHorizontal;
       renderDock();
-      clearPreview();
+      showPreview();
     }
   };
 
@@ -160,7 +184,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
       selectedShipSize = ship.size;
       isHorizontal = ship.isHorizontal;
       renderDock();
-      clearPreview();
+      showPreview();
       updateReadyButton();
     };
 
@@ -186,22 +210,15 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     // Призрак при наведении
     board.addEventListener('mouseover', (e) => {
       const cell = (e.target as HTMLElement).closest('.cell') as HTMLElement;
-      if (!cell || selectedShipSize === 0) return;
-      const x = Number(cell.dataset.x);
-      const y = Number(cell.dataset.y);
-      clearPreview();
-
-      if (!fitsOnBoard(x, y, selectedShipSize, isHorizontal)) return;
-      if (hasConflict(x, y, selectedShipSize, isHorizontal)) return;
-
-      getShipCells(x, y, selectedShipSize, isHorizontal).forEach((c) => {
-        document
-          .querySelector(`.cell[data-x="${c.x}"][data-y="${c.y}"]`)
-          ?.classList.add('preview-valid');
-      });
+      if (!cell) return;
+      hoveredCell = { x: Number(cell.dataset.x), y: Number(cell.dataset.y) };
+      showPreview();
     });
 
-    board.addEventListener('mouseleave', clearPreview);
+    board.addEventListener('mouseleave', () => {
+      hoveredCell = null;
+      clearPreview();
+    });
 
     // Установка корабля
     board.addEventListener('click', (e) => {
@@ -219,10 +236,16 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
 
       if (selectedShipSize === 0) return;
 
-      if (!fitsOnBoard(x, y, selectedShipSize, isHorizontal)) return;
-
-      if (hasConflict(x, y, selectedShipSize, isHorizontal)) {
-        alert('Корабли не могут пересекаться или касаться друг друга!');
+      if (!canPlaceShip(placedShipsData, { x, y, size: selectedShipSize, isHorizontal })) {
+        board.animate(
+          [
+            { transform: 'translateX(0)' },
+            { transform: 'translateX(-6px)' },
+            { transform: 'translateX(6px)' },
+            { transform: 'translateX(0)' },
+          ],
+          { duration: 250 },
+        );
         return;
       }
 
@@ -245,7 +268,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
 
       // Обновляем док (цифры уменьшатся, если 0 - станет серым)
       renderDock();
-      clearPreview();
+      showPreview();
 
       updateReadyButton();
     });
