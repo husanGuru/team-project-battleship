@@ -47,6 +47,14 @@ export const canPlaceShip = (placed: PlacedShip[], newShip: PlacedShip): boolean
   );
 };
 
+// индекс корабля, который занимает клетку, или -1
+export const findShipAt = (placed: PlacedShip[], x: number, y: number): number =>
+  placed.findIndex((ship) =>
+    getShipCells(ship.x, ship.y, ship.size, ship.isHorizontal).some(
+      (cell) => cell.x === x && cell.y === y,
+    ),
+  );
+
 // все позиции, куда можно поставить корабль с учётом уже стоящих
 export const getValidPositions = (placed: PlacedShip[], size: number): PlacedShip[] => {
   const positions: PlacedShip[] = [];

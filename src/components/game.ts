@@ -17,6 +17,7 @@ import {
   PlacedShip,
   TOTAL_SHIPS,
   canPlaceShip,
+  findShipAt,
   fitsOnBoard,
   generateRandomFleet,
   getShipCells,
@@ -99,6 +100,7 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
         <div class="game-header">
           <h2>Расстановка кораблей</h2>
           <p>Выберите корабль и нажмите <b>R</b>, чтобы повернуть</p>
+          <p>Кликните по кораблю на поле, чтобы переставить его</p>
         </div>
         <div class="game-layout">
           <div class="dock" id="ship-dock"></div>
@@ -145,6 +147,23 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
       board.appendChild(shipImg);
     };
 
+    const pickUpShip = (index: number) => {
+      const [ship] = placedShipsData.splice(index, 1);
+      if (!ship) return;
+
+      board.querySelectorAll('img').forEach((img) => img.remove());
+      placedShipsData.forEach(drawShip);
+
+      const fleetItem = remainingFleet.find((item) => item.size === ship.size);
+      if (fleetItem) fleetItem.count += 1;
+
+      selectedShipSize = ship.size;
+      isHorizontal = ship.isHorizontal;
+      renderDock();
+      clearPreview();
+      updateReadyButton();
+    };
+
     const updateReadyButton = () => {
       const isReady = placedShipsData.length === TOTAL_SHIPS;
       btnReady.style.opacity = isReady ? '1' : '0.5';
@@ -187,9 +206,18 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
     // Установка корабля
     board.addEventListener('click', (e) => {
       const cell = (e.target as HTMLElement).closest('.cell') as HTMLElement;
-      if (!cell || selectedShipSize === 0) return;
+      if (!cell) return;
       const x = Number(cell.dataset.x);
       const y = Number(cell.dataset.y);
+
+      // клик по стоящему кораблю - берём его обратно в руку
+      const shipIndex = findShipAt(placedShipsData, x, y);
+      if (shipIndex !== -1) {
+        pickUpShip(shipIndex);
+        return;
+      }
+
+      if (selectedShipSize === 0) return;
 
       if (!fitsOnBoard(x, y, selectedShipSize, isHorizontal)) return;
 

@@ -1,6 +1,7 @@
 import {
   FLEET,
   canPlaceShip,
+  findShipAt,
   fitsOnBoard,
   generateRandomFleet,
   getValidPositions,
@@ -67,6 +68,22 @@ describe('toServerShips', () => {
 
 it('fleet has 10 ships', () => {
   expect(TOTAL_SHIPS).toBe(10);
+});
+
+describe('findShipAt', () => {
+  const placed = [
+    { x: 0, y: 0, size: 2, isHorizontal: true },
+    { x: 5, y: 5, size: 3, isHorizontal: false },
+  ];
+
+  it('finds a ship by any of its cells', () => {
+    expect(findShipAt(placed, 1, 0)).toBe(0);
+    expect(findShipAt(placed, 5, 7)).toBe(1);
+  });
+
+  it('returns -1 for an empty cell', () => {
+    expect(findShipAt(placed, 2, 0)).toBe(-1);
+  });
 });
 
 describe('getValidPositions', () => {
