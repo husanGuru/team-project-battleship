@@ -11,6 +11,7 @@ import { sendWS, onWS, offWS } from '../utils/servises';
 import { playSound } from '../utils/sound';
 import { Board, applyAttack, canShoot, createBoard, getRandomTarget } from '../models/battle';
 import { TOTAL_SHIPS } from '../models/placement';
+import { showVictoryModal } from './victoryModal';
 
 interface BattleParams {
   gameId: number;
@@ -156,13 +157,19 @@ export const renderBattleScreen = ({ gameId, playerId, myShips, onLeave }: Battl
     // победа, но не все корабли потоплены - значит соперник сдался или вышел
     const enemyLeft = isWin && myKills < TOTAL_SHIPS;
 
-    // TODO: заменить на showVictoryModal из ветки win-section
     turnIndicator.textContent = isWin ? 'Победа!' : 'Поражение';
-    if (enemyLeft) turnIndicator.textContent = 'Победа! Соперник покинул игру';
     turnIndicator.classList.toggle('my-turn', isWin);
     enemyBoardEl.classList.add('disabled-board');
     btnRandom.disabled = true;
     btnLeave.textContent = 'В меню';
+
+    showVictoryModal(
+      isWin ? 'Вы' : 'Соперник',
+      isWin,
+      `${myKills} : ${enemyKills}`,
+      cleanup,
+      enemyLeft ? 'Соперник покинул игру.' : undefined,
+    );
   };
 
   onWS('turn', handleTurn);
