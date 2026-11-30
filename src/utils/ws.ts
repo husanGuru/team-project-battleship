@@ -45,6 +45,23 @@ export interface RoomInfo {
 }
 export type UpdateRoomPayload = RoomInfo[];
 
+// turn
+export interface TurnPayload {
+  currentPlayer: number;
+}
+
+// attack
+export interface AttackPayload {
+  position: { x: number; y: number };
+  currentPlayer: number;
+  status: 'miss' | 'shot' | 'killed';
+}
+
+// finish
+export interface FinishPayload {
+  winPlayer: number;
+}
+
 export interface Ship {
   position: { x: number; y: number };
   direction: boolean;

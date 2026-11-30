@@ -112,10 +112,74 @@
   border: none;
 }
 
-/* --- Состояния клеток (для тестов) --- */
-.cell.shot-miss {
-  background: #ecf0f1;
-  border-color: #bdc3c7;
+/* --- Бой --- */
+.turn-indicator {
+  color: #e74c3c;
+  font-weight: bold;
+}
+
+.turn-indicator.my-turn {
+  color: #2ecc71;
+}
+
+.score {
+  margin-top: 5px;
+  color: #bdc3c7;
+}
+
+.battle-ship-img {
+  position: absolute;
+  pointer-events: none;
+}
+
+.cell.miss,
+.cell.shot,
+.cell.killed {
+  position: relative;
+  z-index: 2;
+  cursor: default;
+  background-repeat: no-repeat;
+  /* картинки - спрайты из 6 кадров, показываем один кадр */
+  background-size: 600% auto;
+}
+
+.cell.miss {
+  background-image: url('../assets/effects/splash.png');
+  background-position: 60% center;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.cell.shot {
+  background-image: url('../assets/effects/explosion.png');
+  background-position: 40% center;
+  background-color: rgba(241, 196, 15, 0.35);
+}
+
+.cell.killed {
+  background-image: url('../assets/effects/explosion.png');
+  background-position: 40% center;
+  background-color: rgba(231, 76, 60, 0.6);
+}
+
+#my-battle-board .cell {
+  cursor: default;
+}
+
+#my-battle-board .cell:hover:not(.miss, .shot, .killed) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.disabled-board {
+  opacity: 0.6;
+}
+
+.disabled-board .cell {
+  cursor: not-allowed;
+}
+
+.game-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* --- Кнопки управления --- */

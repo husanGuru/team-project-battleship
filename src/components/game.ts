@@ -255,14 +255,13 @@ export const showGameScreen = (gameId: number, playerId: number, onLeave: () => 
       </div>
     `;
 
-    document.getElementById('btn-dev-battle')?.addEventListener('click', () => {
-      renderBattleScreen(myShips, cleanup);
-    });
+    document.getElementById('btn-dev-battle')?.addEventListener('click', handleStartGame);
   };
 
   // --- СЛУШАТЕЛЬ СТАРТА ---
   const handleStartGame = () => {
-    renderBattleScreen(myShips, cleanup);
+    offWS('start_game', handleStartGame);
+    renderBattleScreen({ gameId, playerId, myShips, onLeave: cleanup });
   };
 
   onWS('start_game', handleStartGame);
