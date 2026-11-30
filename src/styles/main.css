@@ -24,25 +24,95 @@
 .main__devs {
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  align-items: flex-start;
-  gap: 10px;
+  gap: 16px;
 }
 
 .main__title {
   font-size: 24px;
 }
 
-.main__subtitle span {
-  color: var(--colorDevs);
-  font-size: 18px;
+.devs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
 }
 
-.main__subtitle a {
-  color: inherit;
-  font-size: 18px;
+.dev-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--font-main);
+  transition: border-color 0.3s;
+}
+
+.dev-card:hover {
+  border-color: rgba(52, 152, 219, 0.6);
+}
+
+.dev-card__header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dev-card__avatar {
+  width: 56px;
+  height: 56px;
+  border: 2px solid #3498db;
+  border-radius: 50%;
+}
+
+.dev-card__name {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.dev-card__github {
+  color: #3498db;
+  font-size: 14px;
+}
+
+.dev-card__github:hover {
   text-decoration: underline;
-  transition: all 0.3s ease-in;
+}
+
+.dev-card__role {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: rgba(52, 152, 219, 0.15);
+  color: #5dade2;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.dev-card__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #bdc3c7;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.dev-card__list li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.dev-card__list li::before {
+  content: '';
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #3498db;
 }
 
 .main__description {
@@ -173,11 +243,6 @@
     transition: all 0.3s ease-in;
     background: var(--colorMain);
     color: var(--backColor);
-  }
-
-  .main__subtitle a:hover {
-    color: var(--colorLink);
-    transition: all 0.3s ease-in;
   }
 
   .join-room-btn:hover {

@@ -6,6 +6,49 @@ import { setPlayerIndex } from './initRoomsList';
 import { showGameScreen } from './game';
 import { CreateGamePayload } from '../utils/ws';
 
+const developers = [
+  {
+    name: 'Хусан',
+    github: 'husanGuru',
+    role: 'Сервер и логика игры',
+    contribution: [
+      'Структура проекта и инструменты: TypeScript, Vite, Vitest, Husky',
+      'Ассеты игры: корабли, иконки, фон, звуки',
+      'Сервер на WebSocket: комнаты, ходы, выстрелы',
+      'Логика игры: попадание, промах, потопление, конец игры',
+      'Настройки звука, деплой через GitHub Actions',
+    ],
+  },
+  {
+    name: 'Данил',
+    github: 'HoneySafonovets',
+    role: 'Интерфейс и экраны игры',
+    contribution: [
+      'Главная страница «О нас» со списком комнат',
+      'Комната ожидания второго игрока',
+      'Экран расстановки кораблей',
+      'Экран боя с двумя полями',
+      'Экран результата: победа или поражение',
+    ],
+  },
+];
+
+const renderDevCard = (dev: (typeof developers)[number]): string => `
+  <article class="dev-card">
+    <div class="dev-card__header">
+      <img class="dev-card__avatar" src="https://github.com/${dev.github}.png?size=112" alt="${dev.github}" />
+      <div>
+        <h3 class="dev-card__name">${dev.name}</h3>
+        <a class="dev-card__github" href="https://github.com/${dev.github}" target="_blank">@${dev.github}</a>
+      </div>
+    </div>
+    <p class="dev-card__role">${dev.role}</p>
+    <ul class="dev-card__list">
+      ${dev.contribution.map((item) => `<li>${item}</li>`).join('')}
+    </ul>
+  </article>
+`;
+
 const handleCreateGame = (data: CreateGamePayload): void => {
   setPlayerIndex(data.idPlayer);
   showGameScreen(data.idGame, data.idPlayer, homePage);
@@ -26,11 +69,10 @@ export function homePage() {
     </header>
 
     <main class="main">
-      <div class="main__devs">
-        <h2 class="main__title">Игра разработана:</h2>
-        <h3 class="main__subtitle"><span>husanGuru</span> - Github <a href="https://github.com/husanGuru">husanGuru</a></h3>
-        <h3 class="main__subtitle"><span>HoneySafonovets</span> - Github <a href="https://github.com/HoneySafonovets">HoneySafonovets</a></h3>
-      </div>
+      <section class="main__devs">
+        <h2 class="main__title">Игра разработана</h2>
+        <div class="devs">${developers.map(renderDevCard).join('')}</div>
+      </section>
 
       <p class="main__description"> 
         «Морской бой» — игра для двух участников, в которой игроки по очереди называют или сообщают иным способом координаты на карте соперника.

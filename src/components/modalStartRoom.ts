@@ -4,7 +4,7 @@ import { offWS } from '../utils/servises';
 import { RegResponse, CreateRoomPayload, AddUserToRoomPayload } from '../utils/ws';
 import { setPlayerIndex } from './initRoomsList';
 import { showWaitingScreen } from './screens';
-import { homePage } from './homaPage';
+import { homePage } from './homePage';
 import { showGameScreen } from './game';
 
 export const modalStartRoom = (roomIdToJoin?: number): void => {
