@@ -63,6 +63,9 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
 
       capturedPassword = password;
 
+      // Повторный клик (например, после ошибки) не должен дублировать подписки
+      unsubscribe();
+
       if (roomIdToJoin) {
         onWS('create_game', handleJoinSuccess);
         onWS('error', handleError);
@@ -82,12 +85,16 @@ export const modalStartRoom = (roomIdToJoin?: number): void => {
 
   const modal = createModal();
 
-  function cleanup(): void {
-    modal.remove();
-    document.body.classList.remove('no-scroll');
+  function unsubscribe(): void {
     offWS('reg', handleReg);
     offWS('create_game', handleJoinSuccess);
     offWS('error', handleError);
+  }
+
+  function cleanup(): void {
+    modal.remove();
+    document.body.classList.remove('no-scroll');
+    unsubscribe();
   }
 
   function handleReg(data: RegResponse): void {
