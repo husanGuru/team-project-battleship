@@ -14,6 +14,8 @@ export default class Room {
     length?: never;
   } = {};
   hitMap: Record<number, Map<Ship, Set<string>>> = {};
+  shots: Record<number, Set<string>> = {};
+  currentPlayer?: number;
 
   constructor({
     playerId,
@@ -35,5 +37,6 @@ export default class Room {
   addShips(ships: Ship[], playerId: number) {
     this.ships[playerId] = ships;
     this.hitMap[playerId] = new Map();
+    this.shots[playerId] = new Set();
   }
 }

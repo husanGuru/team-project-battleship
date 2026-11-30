@@ -25,7 +25,7 @@ import { getRoomById, removeWaitingRoomsByPlayer } from "./store/rooms";
 import { innerParse } from "./utils/innerParse";
 import { innerStringify } from "./utils/innerStringify";
 import {
-  getAllAttackedCells,
+  coordKey,
   getRandomUnattackedCell,
   isPlayerDefeated,
 } from "./utils/attackShips";
@@ -50,6 +50,56 @@ httpServer.listen(PORT, () => {
 });
 
 const users = new Map<number, AuthedWebSocket>();
+
+function handleAttack(ws: AuthedWebSocket, gameId: number, x: number, y: number) {
+  const room = getRoomById(gameId);
+  const shooterId = ws.playerId;
+  if (!room || shooterId === undefined) return;
+  if (room.currentPlayer !== shooterId) return;
+  const shots = room.shots[shooterId];
+  if (!shots || shots.has(coordKey(x, y))) return;
+
+  const enemyId = room.players.find((player) => player !== shooterId);
+  if (enemyId === undefined) return;
+
+  shots.add(coordKey(x, y));
+  const result = attack({ gameId, x, y, indexPlayer: shooterId });
+
+  const sendToBoth = (message: { type: MessageTypes; data: unknown; id: number }) => {
+    const raw = innerStringify(message);
+    ws.send(raw);
+    users.get(enemyId)?.send(raw);
+  };
+
+  result.feedback.forEach((feedback) => {
+    sendToBoth({
+      type: MessageTypes.ATTACK,
+      data: {
+        position: { x: feedback.x, y: feedback.y },
+        currentPlayer: shooterId,
+        status: feedback.type,
+      },
+      id: 0,
+    });
+  });
+
+  const killed = result.feedback.some((feedback) => feedback.type === "killed");
+  if (killed && isPlayerDefeated(room.ships[enemyId], room.hitMap[enemyId])) {
+    room.currentPlayer = undefined;
+    addWinners({ name: getPlayerById(shooterId)!.name });
+    sendToBoth({ type: MessageTypes.FINISH, data: { winPlayer: shooterId }, id: 0 });
+
+    const winners = innerStringify(updateWinners());
+    wss.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) client.send(winners);
+    });
+    return;
+  }
+
+  const hit = result.feedback.some((feedback) => feedback.type !== "miss");
+  room.currentPlayer = hit ? shooterId : enemyId;
+  sendToBoth({ type: MessageTypes.TURN, data: { currentPlayer: room.currentPlayer }, id: 0 });
+}
 
 wss.on("connection", (ws: AuthedWebSocket) => {
   wss.on("error", (err) => {
@@ -207,234 +257,30 @@ wss.on("connection", (ws: AuthedWebSocket) => {
               })
             );
 
-            ws.send(
-              innerStringify({
-                type: MessageTypes.TURN,
-                data: {
-                  currentPlayerIndex: shipsData.indexPlayer,
-                },
-                id: 0,
-              })
-            );
-
-            users.get(hostPlayerId)?.send(
-              innerStringify({
-                type: MessageTypes.TURN,
-                data: {
-                  currentPlayerIndex: shipsData.indexPlayer,
-                },
-                id: 0,
-              })
-            );
+            room.currentPlayer = shipsData.indexPlayer;
+            const turnMessage = innerStringify({
+              type: MessageTypes.TURN,
+              data: { currentPlayer: room.currentPlayer },
+              id: 0,
+            });
+            ws.send(turnMessage);
+            users.get(hostPlayerId)?.send(turnMessage);
           }
 
           break;
         }
         case MessageTypes.ATTACK: {
-          const attackData = dataParsed.data as AttackRequestType;
-
-          const result = attack(attackData);
-
-          result.feedback.forEach((feedback) => {
-            ws.send(
-              innerStringify({
-                type: MessageTypes.ATTACK,
-                data: {
-                  position: { x: feedback.x, y: feedback.y },
-                  currentPlayer: ws.playerId,
-                  status: feedback.type,
-                },
-                id: 0,
-              })
-            );
-          });
-
-          const room = getRoomById(attackData.gameId);
-          const hostPlayerId = room.players.find(
-            (player) => player !== ws.playerId
-          )!;
-
-          const isNext = !result.feedback.find(
-            (feedback) => feedback.type === "shot" || feedback.type === "killed"
-          );
-
-          users.get(hostPlayerId)?.send(
-            innerStringify({
-              type: MessageTypes.TURN,
-              data: {
-                currentPlayer: isNext ? hostPlayerId : ws.playerId,
-              },
-              id: 0,
-            })
-          );
-
-          ws.send(
-            innerStringify({
-              type: MessageTypes.TURN,
-              data: {
-                currentPlayer: isNext ? hostPlayerId : ws.playerId,
-              },
-              id: 0,
-            })
-          );
-
-          if (result.feedback.find((feedback) => feedback.type === "killed")) {
-            const player1Defeated = isPlayerDefeated(
-              room.ships[ws.playerId!],
-              room.hitMap[ws.playerId!]
-            );
-            const player2Defeated = isPlayerDefeated(
-              room.ships[hostPlayerId],
-              room.hitMap[hostPlayerId]
-            );
-            const gameFinished = player1Defeated || player2Defeated;
-
-            if (gameFinished) {
-              addWinners({
-                name: player1Defeated
-                  ? getPlayerById(ws.playerId!)!.name
-                  : getPlayerById(hostPlayerId)!.name,
-              });
-              users.get(hostPlayerId)?.send(
-                innerStringify({
-                  type: MessageTypes.FINISH,
-                  data: {
-                    winPlayer: player1Defeated ? ws.playerId! : hostPlayerId,
-                  },
-                  id: 0,
-                })
-              );
-
-              ws.send(
-                innerStringify({
-                  type: MessageTypes.FINISH,
-                  data: {
-                    winPlayer: player1Defeated ? ws.playerId! : hostPlayerId,
-                  },
-                  id: 0,
-                })
-              );
-
-              const winners = updateWinners();
-
-              wss.clients.forEach((client) => {
-                if (client.readyState === WebSocket.OPEN) {
-                  client.send(innerStringify(winners));
-                }
-              });
-            }
-          }
-
+          const { gameId, x, y } = dataParsed.data as AttackRequestType;
+          handleAttack(ws, gameId, x, y);
           break;
         }
         case MessageTypes.RANDOM_ATTACK: {
-          const attackData = dataParsed.data as {
-            gameId: number;
-            indexPlayer: number;
-          };
+          const { gameId } = dataParsed.data as { gameId: number };
+          const room = getRoomById(gameId);
+          if (!room || ws.playerId === undefined) break;
 
-          const attackedCells = getAllAttackedCells(
-            getRoomById(attackData.gameId).hitMap[attackData.indexPlayer]
-          );
-          const randomUnattackedCell = getRandomUnattackedCell(attackedCells);
-          if (randomUnattackedCell?.length === 2) {
-            const result = attack({
-              ...attackData,
-              x: randomUnattackedCell[0],
-              y: randomUnattackedCell[1],
-            });
-
-            result.feedback.forEach((feedback) => {
-              ws.send(
-                innerStringify({
-                  type: MessageTypes.ATTACK,
-                  data: {
-                    position: { x: feedback.x, y: feedback.y },
-                    currentPlayer: ws.playerId,
-                    status: feedback.type,
-                  },
-                  id: 0,
-                })
-              );
-            });
-
-            const isNext = !result.feedback.find(
-              (feedback) => feedback.type === "shot" || feedback.type === "killed"
-            );
-
-            const room = getRoomById(attackData.gameId);
-            const hostPlayerId = room.players.find(
-              (player) => player !== ws.playerId
-            )!;
-            users.get(hostPlayerId)?.send(
-              innerStringify({
-                type: MessageTypes.TURN,
-                data: {
-                  currentPlayer: isNext ? hostPlayerId : ws.playerId,
-                },
-                id: 0,
-              })
-            );
-
-            ws.send(
-              innerStringify({
-                type: MessageTypes.TURN,
-                data: {
-                  currentPlayer: isNext ? hostPlayerId : ws.playerId,
-                },
-                id: 0,
-              })
-            );
-
-            if (result.feedback.find((feedback) => feedback.type === "killed")) {
-              const player1Defeated = isPlayerDefeated(
-                room.ships[ws.playerId!],
-                room.hitMap[ws.playerId!]
-              );
-              const player2Defeated = isPlayerDefeated(
-                room.ships[hostPlayerId],
-                room.hitMap[hostPlayerId]
-              );
-              const gameFinished = player1Defeated || player2Defeated;
-
-              if (gameFinished) {
-                addWinners({
-                  name: player1Defeated
-                    ? getPlayerById(ws.playerId!)!.name
-                    : getPlayerById(hostPlayerId)!.name,
-                });
-
-                users.get(hostPlayerId)?.send(
-                  innerStringify({
-                    type: MessageTypes.FINISH,
-                    data: {
-                      winPlayer: player1Defeated ? ws.playerId! : hostPlayerId,
-                    },
-                    id: 0,
-                  })
-                );
-
-                ws.send(
-                  innerStringify({
-                    type: MessageTypes.FINISH,
-                    data: {
-                      winPlayer: player1Defeated ? ws.playerId! : hostPlayerId,
-                    },
-                    id: 0,
-                  })
-                );
-
-                const winners = updateWinners();
-
-                wss.clients.forEach((client) => {
-                  if (client.readyState === WebSocket.OPEN) {
-                    client.send(innerStringify(winners));
-                  }
-                });
-              }
-            }
-          }
-
+          const cell = getRandomUnattackedCell(room.shots[ws.playerId] ?? new Set());
+          if (cell) handleAttack(ws, gameId, cell[0], cell[1]);
           break;
         }
         default:
